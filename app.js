@@ -53,6 +53,8 @@ function build(key,home){
   let e;
   if(s[0]==='@'){
    let sk=s==='@focus'?active('souplesse'):s==='@cali'?active('cali'):skill(s.slice(1));
+   // Gainage : l'étape de renfort du parcours Dos, même si l'étirement de départ n'est pas encore coché.
+   if(s==='@gainage'){const d=skill('dos'),i=Math.max(1,d.steps.indexOf(nowStep(d))),x=d.steps[i];e={...exSkill(d),k:x.id,n:x.n,d:x.d,how:x.how,pose:x.pose,ok:x.ok,step:got(d.steps[0].id)?x.id:null};if(!used.has(e.k)){used.add(e.k);out.push(e)}continue}
    if(s==='@focus'&&F.dos&&sk.warn)sk=skill('squat');
    if(barre(nowStep(sk))&&!g.includes('barre'))continue;
    if(s==='@cali'&&!['traction','lsit'].includes(sk.id)&&(F.coude||F.dos))continue;
