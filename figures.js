@@ -53,6 +53,23 @@ cotegenoux:{t:28,h:28,a:[-90,0],b:[88,88],l:[206,176,190],p:['floor']},
 cote:{t:14,h:14,a:[-90,0],b:[88,88],l:[194,194,-75],p:['floor']},
 superman:{t:[4,14],h:8,a:[168,-5],l:[181,181,185],p:['floor']},
 yposte:{t:[4,12],h:6,a:[22,22],l:[181,181,185],p:['floor']},
+lsitgroupe:{t:92,a:[-88,-92],l:[25,-65],p:['blocks','floor','haut']},
+lsitsol:{t:94,a:[-88,-92],l:[2,2,45],p:['blocks','floor','haut']},
+corbeauprep:{t:-8,h:12,a:[-82,-98],l:[-46,-124],p:['floor']},
+corbeauun:{t:-8,h:12,a:[-82,-98],l:[-46,163,170],m:[-50,-124],p:['floor']},
+corbeau:{t:-8,h:14,a:[-82,-98],l:[-42,163,170],p:['floor']},
+pike:{t:-52,h:-75,a:[-52,-52],l:[-112,-112],p:['floor']},
+lmur:{t:-90,h:-75,a:[-90,-90],l:[0,0,90],p:['murpieds','floor']},
+atrmur:{t:-88,h:-70,a:[-92,-92],l:[84,84,60],p:['murpieds','floor']},
+atr:{t:-90,h:-72,a:[-90,-90],l:[90,90,70],p:['floor']},
+frontgroupe:{t:180,h:172,a:[82,82],l:[128,-8,20],p:['bar']},
+frontouvert:{t:180,h:172,a:[80,80],l:[92,0,20],p:['bar']},
+frontune:{t:180,h:172,a:[78,78],l:[0,0,20],m:[122,-5,20],p:['bar']},
+front:{t:180,h:172,a:[76,76],l:[0,0,20],p:['bar']},
+poitrine:{f:1,t:90,a:[-72,58],b:[252,122],l:[-84,-98],m:[-96,-82],p:['bar','up']},
+dipbas:{f:1,t:90,a:[28,-98],b:[152,278],l:[-86,-94],m:[-94,-86],p:['bar','up']},
+appuibarre:{f:1,t:90,a:[-80,-92],b:[260,272],l:[-87,-91],m:[-93,-89],p:['bar']},
+muscleup:{f:1,t:90,a:[-80,-92],b:[260,272],l:[-87,-91],m:[-93,-89],p:['bar','up']},
 rowhaltere:{t:22,a:[165,-90],l:[-75,-105],p:['db','floor']}
 };
 let figN=0;
@@ -66,12 +83,14 @@ function fig(name,o={}){
  const fa=q.l[2]??(q.f?-60:0),fm=(q.m||q.l)[2]??(q.f?240:0),fl=go(l[2],fa,11),fm2=go(m[2],fm,11);
  const P=q.p||[],pts=[M,S,...a,...b,...l,...m,fl,fm2];
  let x0=Math.min(...pts.map(p=>p[0]),hd[0]-11)-12,x1=Math.max(...pts.map(p=>p[0]),hd[0]+11)+12,y0=Math.min(...pts.map(p=>p[1]),hd[1]-11)-12,y1=Math.max(...pts.map(p=>p[1]),hd[1]+11)+6;
+ if(P.includes('haut'))y1+=24;
  const g=y1,ln=(p,w,c)=>`<path d="M${p.map(v=>v[0].toFixed(1)+' '+v[1].toFixed(1)).join('L')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
  const prop='#4a3a32';let back='',front='';
  const h1=a[2],h2=b[2];
  if(P.includes('blocks'))for(const h of[h1,h2])back+=`<rect x="${h[0]-10}" y="${h[1]+4}" width="20" height="${Math.max(3,g-h[1]-4)}" rx="2" fill="${prop}"/>`;
  if(P.includes('block')){back+=`<rect x="${h1[0]-20}" y="${h1[1]+4}" width="40" height="${Math.max(3,g-h1[1]-4)}" rx="3" fill="${prop}"/>`;x0=Math.min(x0,h1[0]-24);x1=Math.max(x1,h1[0]+24)}
  if(P.includes('wall')){back+=`<rect x="${h1[0]+3}" y="${y0-10}" width="12" height="${g-y0+10}" fill="${prop}"/>`;x1=h1[0]+22}
+ if(P.includes('murpieds')){const X=Math.max(l[2][0],fl[0])+6;back+=`<rect x="${X}" y="${y0-10}" width="12" height="${g-y0+10}" fill="${prop}"/>`;x1=Math.max(x1,X+20)}
  if(P.includes('pole')){back+=`<rect x="${h1[0]-3}" y="${y0-20}" width="7" height="${g-y0+20}" rx="3" fill="${prop}"/>`;x1=Math.max(x1,h1[0]+12);y0-=20}
  if(P.includes('heel'))back+=`<rect x="${l[2][0]-10}" y="${l[2][1]+5}" width="18" height="${Math.max(3,g-l[2][1]-5)}" rx="1" fill="${prop}"/>`;
  if(P.includes('strap'))back+=ln([h1,l[2]],3,'#8a7a70');
