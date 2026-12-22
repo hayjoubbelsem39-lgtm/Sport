@@ -38,8 +38,12 @@ const forme=()=>docs['forme-'+ymd()]||{dos:0,coude:0};
 const path=c=>SKILLS.filter(s=>s.cat===c),fini=s=>nOk(s)===s.steps.length,active=c=>path(c).find(s=>!fini(s))||path(c).at(-1),libre=s=>fini(s)||s===active(s.cat);
 const barre=x=>(POSES[x.pose].p||[]).some(p=>p==='bar'||p==='rail');
 const gear=h=>docs[h?'materiel-maison':'materiel-salle']?.items||(h?['barre']:[]);
-const rest=(x,u)=>u==='min'?0:/^s/.test(u)?30:x?.kg?90:60;
-const exSkill=s=>{const x=nowStep(s);return{k:x.id,n:x.n,d:x.d,how:x.how,pose:x.pose,step:x.id,ok:x.ok,rest:s.id==='traction'?90:s.cat==='souplesse'?20:60}};
+const rest=(x,u)=>u==='min'?(x.d[0]>1?60:0):/^s/.test(u)?30:x?.kg?90:60;
+const restSk=(s,x)=>s.cat==='souplesse'?20:x.id==='tr-une'||s.id==='front'||s.id==='muscle'?120:s.id==='traction'||s.id==='atr'?90:60;
+const duree=t=>t<60?t+' s':Math.floor(t/60)+' min'+(t%60?' '+t%60:'');
+const reps=e=>!e.d[2].startsWith('reps')||e.d[1]===1?'':['tr-negative','at-libre'].includes(e.k||e.id)?'Entre deux reps : quelques secondes, le temps de te replacer.':'Entre deux reps : pas de pause, enchaîne calmement.';
+const pause=e=>e.rest&&e.d[0]>1?`Repos : ${duree(e.rest)} entre les séries`:'';
+const exSkill=s=>{const x=nowStep(s);return{k:x.id,n:x.n,d:x.d,how:x.how,pose:x.pose,step:x.id,ok:x.ok,rest:restSk(s,x)}};
 function build(key,home){
  const g=gear(home),used=new Set(),out=[],F=key==='R'?{}:forme();
  let list=PLANS[key].list;
@@ -96,7 +100,7 @@ function vSkill(s){
  const n=s.steps.indexOf(nowStep(s)),i=Math.min(s.steps.length-1,Math.max(0,ui.fig===s.id&&ui.pas!=null?ui.pas:n)),x=s.steps[i],ok=docs['acquis-'+x.id],L=path(s.cat),av=L[L.indexOf(s)-1],op=libre(s),suiv=L[L.indexOf(s)+1];
  return `<div class="fighead"><h1>${esc(s.n)}</h1><p class="dim">Étape ${i+1} sur ${s.steps.length}</p></div>
  <div class="stage" id="stage"><button class="ar" id="prec" data-pas="${i-1}" ${i?'':'disabled'} aria-label="Étape précédente">${FL(1)}</button>${fig(x.pose,{dull:!ok&&(!op||i>n),label:x.n,min:165})}<button class="ar" id="suiv" data-pas="${i+1}" ${i<s.steps.length-1?'':'disabled'} aria-label="Étape suivante">${FL(0)}</button></div>${rungs(s)}
- <h2>${esc(x.n)}</h2><p>${esc(x.how)}</p><dl><div><dt>Entraînement</dt><dd>${dose(x.d)}</dd></div><div><dt>Maîtrisée quand</dt><dd>${esc(x.ok)}</dd></div></dl>
+ <h2>${esc(x.n)}</h2><p>${esc(x.how)}</p><dl><div><dt>Entraînement</dt><dd>${dose(x.d)}</dd></div><div><dt>Repos</dt><dd>${duree(restSk(s,x))} entre les séries${reps(x)?`<br><span class="sm dim">${reps(x)}</span>`:''}</dd></div><div><dt>Maîtrisée quand</dt><dd>${esc(x.ok)}</dd></div></dl>
  ${ok?`<p class="cu">Maîtrisée le ${fd(day(ok.date))}</p>${fini(s)&&suiv&&!fini(suiv)?`<a class="btn go wide" href="#f-${suiv.id}">Figure suivante : ${esc(suiv.n)}</a>`:i<s.steps.length-1?`<button class="go wide" id="cont" data-pas="${i+1}">Étape suivante</button>`:''}<button class="txt" id="ann" data-ok="${x.id}">Annuler cette étape</button>`
  :!op?`<p class="warn">Débloquée quand tu maîtrises « ${esc(av.n)} ».</p>`:i>n?`<p class="warn">D’abord : ${esc(s.steps[n].n.toLowerCase())}.</p><button class="wide" id="cont" data-pas="${n}">Revenir à mon étape</button>`:`<button class="go wide" id="yes" data-ok="${x.id}">J’y arrive</button>`}
  ${s.warn?`<p class="sm warn">${esc(s.warn)}</p>`:''}${s.id==='traction'?'<p class="sm dim">Avant de te suspendre chez toi, vérifie que ta barre est bien fixée et prévue pour ton poids.</p>':''}${s.cat==='souplesse'?'<p class="sm dim">Échauffe-toi 5 minutes avant. Tu dois sentir un étirement, jamais une douleur vive.</p>':''}`;
@@ -190,7 +194,7 @@ function vPre(){
  const k=ui.pre,h=PLANS[k].home||ui.home,F=forme(),L=build(k,h);
  sea.innerHTML=`<div><div class="top"><button class="ic" data-a="back" aria-label="Retour">${FL(1)}</button><b>Avant de commencer</b><span></span></div><h1>${F.dos===2?'Séance douce':PLANS[k].n}</h1><p class="dim">${L.length} exercices, environ ${mins(L)} min</p>${bilan(F)}
  ${PLANS[k].home?'':`<p>Où t’entraînes-tu ?</p><div class="seg"><button data-home="0" aria-pressed="${!h}">À la salle</button><button data-home="1" aria-pressed="${!!h}">À la maison</button></div>${!h&&!gear(0).length?'<p class="sm dim" style="margin-top:10px"><a class="cu" href="#salle">Coche les machines de ta salle</a> pour les utiliser. En attendant, voici une séance sans machine.</p>':''}`}
- <details id="exos" ${ui.ex?'open':''}><summary>Voir les exercices</summary><ul class="exo">${L.map(e=>`<li>${e.pose?fig(e.pose,{label:e.n}):''}<div><h3>${esc(e.n)}</h3><p class="cu sm">${dose(e.d)}</p><p class="sm dim">${esc(e.how)}</p></div></li>`).join('')}</ul></details>
+ <details id="exos" ${ui.ex?'open':''}><summary>Voir les exercices</summary><ul class="exo">${L.map(e=>`<li>${e.pose?fig(e.pose,{label:e.n}):''}<div><h3>${esc(e.n)}</h3><p class="cu sm">${dose(e.d)}${pause(e)?'<br>'+pause(e):''}</p><p class="sm dim">${esc(e.how)}</p></div></li>`).join('')}</ul></details>
  <div class="foot"><button class="go wide" id="go2" data-start="${k}" data-h="${h?1:0}">C’est parti</button></div></div>`;
 }
 const clock=s=>Math.floor(s/60)+':'+p2(s%60);
@@ -201,7 +205,7 @@ function showS(){
  if(ui.toc){sea.innerHTML=`<div>${bar}<h1>Exercices</h1><p class="dim">Touche un exercice pour y aller.</p><ul class="exo jump">${c.ex.map((x,i)=>`<li><button data-goto="${i}">${x.pose?fig(x.pose,{label:x.n,dull:!x.sets.every(s=>s.ok)&&i!==c.i}):''}<span><b>${esc(x.n)}</b><br><span class="sm dim">${x.sets.every(s=>s.ok)?'Fait':dose(x.d)}</span></span></button></li>`).join('')}</ul></div>`;return}
  if(!e){sea.innerHTML=`<div>${bar}<h1>Séance terminée</h1><p>${c.ex.reduce((n,x)=>n+x.sets.filter(s=>s.ok).length,0)} séries validées. Comment c’était ?</p><div class="pick">${['Facile','Juste bien','Difficile'].map(f=>`<button data-feel="${f}" aria-pressed="${c.feel===f}">${f}</button>`).join('')}</div><label>Une note pour la prochaine fois<textarea id="note" rows="3">${esc(c.note)}</textarea></label><div class="foot"><div class="row"><button data-a="prev">Retour</button><button class="go" data-a="fin">Enregistrer</button></div><button class="txt wide" data-a="drop">Abandonner sans enregistrer</button></div></div>`;return}
  const l=lastOf(e.k),u=e.d[2],timed=/^s|min/.test(u),ul=u.replace(/^s(?=\/|$)/,'secondes').replace('/',' par ');
- sea.innerHTML=`<div>${bar}${e.pose?`<div class="fg">${fig(e.pose,{label:e.n})}</div>`:''}<h1>${esc(e.n)}</h1><p class="cu">${dose(e.d)}</p><p>${esc(e.how)}</p>${l?`<p class="dim sm">Le ${fd(day(l.date))} : ${l.sets.map(s=>(s.kg!=null?fr(s.kg)+' kg × ':'')+fr(s.r||0)).join(', ')} ${esc(ul)}</p>`:''}
+ sea.innerHTML=`<div>${bar}${e.pose?`<div class="fg">${fig(e.pose,{label:e.n})}</div>`:''}<h1>${esc(e.n)}</h1><p class="cu"><b>${dose(e.d)}</b>${pause(e)?'<br>'+pause(e):''}</p><p>${esc(e.how)}</p>${reps(e)?`<p class="sm dim">${reps(e)}</p>`:''}${l?`<p class="dim sm">Le ${fd(day(l.date))} : ${l.sets.map(s=>(s.kg!=null?fr(s.kg)+' kg × ':'')+fr(s.r||0)).join(', ')} ${esc(ul)}</p>`:''}
  <div style="margin:10px 0">${e.sets.map((s,i)=>`<div class="set ${e.kg?'':'nokg'}"><span>Série ${i+1}</span>${e.kg?`<label>kg<input id="kg-${i}" data-f="kg" data-i="${i}" inputmode="decimal" value="${esc(s.kg)}"></label>`:''}<label>${esc(ul)}<input id="r-${i}" data-f="r" data-i="${i}" inputmode="decimal" value="${esc(s.r)}"></label><button data-set="${i}" class="${s.ok?'on':''}" aria-pressed="${s.ok}" aria-label="Valider la série ${i+1}">✓</button></div>`).join('')}</div>
  ${timed?'<button data-a="chrono">Lancer le chrono</button>':''}${e.step?`<p class="dim sm" style="margin-top:14px">Maîtrisée quand : ${esc(e.ok)}</p><button data-acq="${e.step}" aria-pressed="${got(e.step)}">${got(e.step)?'Étape maîtrisée':'J’y arrive'}</button>`:''}
  <div class="foot"><div class="tm" id="tm" hidden><b></b><button data-a="plus">+15 s</button><button data-a="stop">Passer</button></div><div class="row">${c.i?'<button data-a="prev">Précédent</button>':''}<button class="go" data-a="next">${c.i===c.ex.length-1?'Terminer':'Suivant'}</button></div></div></div>`;
