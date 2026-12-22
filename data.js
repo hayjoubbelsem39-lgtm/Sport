@@ -1,0 +1,84 @@
+// Compétences : la dernière étape de chaque liste est la figure finale.
+// d = [séries, quantité, unité] · ok = critère pour cocher « acquis ». Ne pas changer les id : l'historique s'y rattache.
+const CATS=[{id:'traction',n:'Traction'},{id:'dos',n:'Dos'},{id:'souplesse',n:'Souplesse'},{id:'force',n:'Force au poids du corps'}];
+const SKILLS=[
+{id:'traction',cat:'traction',n:'Première traction',why:"Ton objectif numéro un. Chaque étape construit une partie du mouvement : les mains, les épaules, puis la descente.",steps:[
+ {id:'tr-suspension',n:'Suspension',pose:'suspension',d:[3,20,'s'],how:"Mains un peu plus larges que les épaules, bras tendus, ventre serré. Respire calmement.",ok:"30 secondes d'affilée"},
+ {id:'tr-scapula',n:'Traction des omoplates',pose:'scapula',d:[3,6,'reps'],how:"Bras toujours tendus, descends les épaules loin des oreilles, comme pour allonger le cou. Le corps monte de quelques centimètres.",ok:"3 séries de 8, sans plier les coudes"},
+ {id:'tr-rowing',n:'Rowing incliné',pose:'rowing',d:[3,8,'reps'],how:"Sous une barre fixe à hauteur de taille, corps droit, tire la poitrine vers la barre. Plus tu es debout, plus c'est facile. Sans barre basse, fais un rowing à la salle.",ok:"3 séries de 10, corps à 45 degrés ou plus bas"},
+ {id:'tr-haut',n:'Tenue menton au-dessus',pose:'mentonhaut',d:[3,5,'s'],how:"Monte avec une chaise stable, menton au-dessus de la barre, puis tiens. Coudes vers les côtes.",ok:"15 secondes d'affilée"},
+ {id:'tr-negative',n:'Traction négative',pose:'negative',d:[3,2,'reps'],how:"Monte avec une chaise, puis descends le plus lentement possible jusqu'aux bras tendus. Remonte avec la chaise, sans sauter. C'est l'étape la plus dure pour les coudes : bien échauffé, deux fois par semaine au plus.",ok:"5 descentes de 5 secondes"},
+ {id:'tr-assistee',n:'Traction assistée',pose:'elastique',d:[4,5,'reps'],how:"Avec un élastique solide ou la machine assistée. Tire les coudes vers le bas, sans élan. Réduis l'aide petit à petit.",ok:"3 séries de 6 avec une aide légère"},
+ {id:'tr-une',n:'Première traction',pose:'traction',d:[5,1,'reps'],how:"Départ bras tendus, épaules basses, puis tire jusqu'à passer le menton. Repose-toi bien entre les essais.",ok:"1 traction complète, sans élan"}]},
+{id:'dos',cat:'dos',n:'Dos solide',warn:"Pour porter du lourd : approche-toi, plie les genoux et les hanches, serre la charge contre toi, puis monte en soufflant. Tourne avec les pieds, jamais avec le dos.",why:"Un dos qui se bloque a besoin de mobilité, mais aussi de muscles qui le tiennent. Ces étapes renforcent sans charger la colonne.",steps:[
+ {id:'do-genoux',n:'Genoux à la poitrine',pose:'genouxpoitrine',d:[2,30,'s'],how:"Sur le dos, ramène doucement les genoux vers toi. Respire lentement, relâche la nuque et les épaules.",ok:"30 secondes, dos relâché et sans gêne"},
+ {id:'do-oiseau',n:'Bras et jambe opposés',pose:'oiseau',d:[3,6,'reps/côté'],how:"À quatre pattes, tends un bras et la jambe opposée, tiens trois secondes. Le bas du dos ne bouge pas.",ok:"3 séries de 8 par côté, bassin immobile"},
+ {id:'do-cotegenoux',n:'Planche latérale sur les genoux',pose:'cotegenoux',d:[3,15,'s/côté'],how:"Coude sous l'épaule, hanches décollées, corps droit des genoux à la tête. Pose un tapis plié sous le coude.",ok:"30 secondes de chaque côté"},
+ {id:'do-cote',n:'Planche latérale',pose:'cote',d:[3,15,'s/côté'],how:"Même position, jambes tendues. Ne laisse pas les hanches descendre.",ok:"30 secondes de chaque côté, sans douleur"}]},
+{id:'sol',cat:'souplesse',n:'Paumes au sol',warn:"Dos sensible : garde cette figure pour les jours où ton dos va bien, jamais au réveil. Reste sur la jambe levée avec sangle tant que tu te bloques souvent.",why:"Assouplit l'arrière des cuisses et le dos.",steps:[
+ {id:'so-sangle',n:'Jambe levée avec sangle',pose:'sangle',d:[2,30,'s/côté'],how:"Sur le dos, une serviette autour du pied. Approche la jambe tendue, l'autre reste au sol.",ok:"Jambe à la verticale, genou tendu"},
+ {id:'so-flechi',n:'Flexion genoux pliés',pose:'plieflechi',d:[3,30,'s'],how:"Plie les genoux, ventre vers les cuisses, tête lourde. Tends un peu les jambes à chaque expiration.",ok:"30 secondes, ventre contre les cuisses"},
+ {id:'so-tibias',n:'Mains aux tibias',pose:'tibias',d:[3,30,'s'],how:"Jambes tendues sans verrouiller, bascule le bassin vers l'avant avant d'arrondir le dos.",ok:"30 secondes, mains à mi-tibia"},
+ {id:'so-doigts',n:'Bout des doigts au sol',pose:'doigts',d:[3,30,'s'],how:"Descends sans rebondir et laisse les mains toucher le sol.",ok:"30 secondes, genoux tendus"},
+ {id:'so-paumes',n:'Paumes au sol',pose:'paumes',d:[3,30,'s'],how:"Poids au milieu des pieds, paumes à plat, tête relâchée.",ok:"10 secondes, paumes à plat et genoux tendus"}]},
+{id:'squat',cat:'souplesse',n:'Squat profond bras levés',why:"Ouvre les chevilles, les hanches et les épaules.",steps:[
+ {id:'sq-poteau',n:'Squat tenu à un appui',pose:'squatpoteau',d:[3,30,'s'],how:"Tiens un montant solide, descends bas et laisse les hanches s'ouvrir.",ok:"45 secondes, talons au sol"},
+ {id:'sq-talons',n:'Squat talons surélevés',pose:'squattalons',d:[3,30,'s'],how:"Une petite cale sous les talons, dos long, genoux dans l'axe des pieds.",ok:"30 secondes sans te tenir"},
+ {id:'sq-bas',n:'Squat profond',pose:'squatcoudes',d:[3,30,'s'],how:"Talons au sol, coudes à l'intérieur des genoux pour ouvrir les hanches.",ok:"1 minute, talons au sol"},
+ {id:'sq-bras',n:'Squat profond bras levés',pose:'squatbras',d:[3,15,'s'],how:"Reste en bas et lève les deux bras le long des oreilles, poitrine ouverte.",ok:"15 secondes, talons au sol"}]},
+{id:'pont',cat:'souplesse',n:'Le pont',warn:"Dos sensible : le pont fessier et le chiot te conviennent. Attends plusieurs semaines sans blocage avant les étapes 4 et 5.",why:"Ouvre les épaules, utile pour ta traction, et réveille le dos.",steps:[
+ {id:'po-fessier',n:'Pont fessier',pose:'pontfessier',d:[3,30,'s'],how:"Pousse dans les talons, serre les fessiers, sans cambrer le bas du dos.",ok:"45 secondes sans crampe"},
+ {id:'po-cobra',n:'Cobra',pose:'cobra',d:[3,20,'s'],how:"Allongé sur le ventre, pousse doucement dans les mains, épaules basses.",ok:"30 secondes sans gêne dans le bas du dos"},
+ {id:'po-chiot',n:'Étirement du chiot',pose:'chiot',d:[3,30,'s'],how:"Hanches au-dessus des genoux, bras loin devant, poitrine vers le sol.",ok:"Front et aisselles proches du sol"},
+ {id:'po-banc',n:'Pont mains surélevées',pose:'pontbanc',d:[4,8,'s'],how:"Mains sur un support bas et très stable contre un mur, pousse pour décoller la tête.",ok:"10 secondes, bras presque tendus"},
+ {id:'po-pont',n:'Le pont',pose:'pont',d:[4,8,'s'],how:"Mains près des oreilles, pousse bras et jambes ensemble. Redescends en rentrant le menton.",ok:"10 secondes, bras tendus"}]},
+{id:'avant',cat:'souplesse',n:'Grand écart avant',why:"Hanches et cuisses, un côté après l'autre.",steps:[
+ {id:'av-fente',n:'Fente basse',pose:'fentebasse',d:[2,30,'s/côté'],how:"Genou arrière au sol, serre le fessier arrière et avance doucement le bassin.",ok:"45 secondes de chaque côté"},
+ {id:'av-demi',n:'Demi grand écart',pose:'demiecart',d:[2,30,'s/côté'],how:"Hanches au-dessus du genou arrière, jambe avant tendue, dos long.",ok:"Jambe avant tendue et mains au sol"},
+ {id:'av-haut',n:'Écart haut sur supports',pose:'ecartmur',d:[2,30,'s/côté'],how:"Mains sur deux supports stables, laisse glisser le talon avant sans forcer.",ok:"30 secondes, bassin de face"},
+ {id:'av-blocs',n:'Écart à une main du sol',pose:'ecartblocs',d:[2,30,'s/côté'],how:"Même position, plus basse. Garde du poids dans les mains.",ok:"30 secondes à environ 10 cm du sol"},
+ {id:'av-ecart',n:'Grand écart avant',pose:'ecart',d:[2,15,'s/côté'],how:"Descends progressivement, bassin de face, puis redresse le buste.",ok:"10 secondes au sol"}]},
+{id:'facial',cat:'souplesse',n:'Grand écart facial',why:"La figure la plus longue à obtenir. Avance sans jamais forcer sur les genoux.",steps:[
+ {id:'fa-papillon',n:'Papillon',pose:'papillon',d:[3,40,'s'],how:"Assis, plantes de pieds jointes, dos droit. Les genoux descendent tout seuls.",ok:"1 minute, dos droit"},
+ {id:'fa-cosaque',n:'Fente latérale',pose:'cosaque',d:[3,6,'reps/côté'],how:"Descends sur une jambe, l'autre reste tendue. Talon au sol, mouvement lent.",ok:"8 par côté, talon au sol"},
+ {id:'fa-large',n:'Écart debout',pose:'large',d:[3,30,'s'],how:"Pieds très écartés, mains sur les cuisses, bassin légèrement en avant.",ok:"45 secondes, sans douleur aux genoux"},
+ {id:'fa-blocs',n:'Écart sur supports',pose:'facialblocs',d:[3,30,'s'],how:"Mains sur des supports stables, laisse glisser les pieds petit à petit.",ok:"30 secondes à environ 20 cm du sol"},
+ {id:'fa-facial',n:'Grand écart facial',pose:'facial',d:[3,15,'s'],how:"Bassin basculé vers l'avant, genoux et orteils vers le haut.",ok:"10 secondes au sol"}]},
+{id:'pompe',cat:'force',n:'10 pompes complètes',why:"Équilibre le travail du dos et protège les épaules.",steps:[
+ {id:'pu-mur',n:'Pompe au mur',pose:'pompemur',d:[3,12,'reps'],how:"Corps droit, approche la poitrine du mur, coudes à 45 degrés.",ok:"3 séries de 15"},
+ {id:'pu-incline',n:'Pompe inclinée',pose:'pompeinclinee',d:[3,8,'reps'],how:"Mains sur un banc ou un support stable. Plus il est bas, plus c'est dur.",ok:"3 séries de 12"},
+ {id:'pu-genoux',n:'Pompe sur les genoux',pose:'pompegenoux',d:[3,8,'reps'],how:"Alignement épaules, hanches, genoux. Descends jusqu'à frôler le sol.",ok:"3 séries de 10"},
+ {id:'pu-une',n:'Pompe complète',pose:'pompe',d:[4,3,'reps'],how:"Corps gainé, poitrine proche du sol, puis pousse d'un bloc.",ok:"5 pompes propres"},
+ {id:'pu-dix',n:'10 pompes complètes',pose:'pompe',d:[3,6,'reps'],how:"Même mouvement. Garde une ou deux répétitions en réserve à chaque série.",ok:"10 pompes d'affilée"}]},
+{id:'lsit',cat:'force',n:'Équerre à la barre',why:"Des abdos forts empêchent le corps de balancer pendant la traction.",steps:[
+ {id:'ga-genoux',n:'Planche sur les genoux',pose:'planchegenoux',d:[3,25,'s'],how:"Avant-bras au sol, fessiers serrés, dos plat.",ok:"40 secondes"},
+ {id:'ga-planche',n:'Planche',pose:'planche',d:[3,25,'s'],how:"Corps droit, ventre rentré, respire.",ok:"45 secondes"},
+ {id:'ga-creux',n:'Gainage creux',pose:'bateau',d:[3,15,'s'],how:"Sur le dos, bas du dos collé au sol, décolle épaules et jambes.",ok:"25 secondes, dos toujours collé"},
+ {id:'ga-suspendu',n:'Genoux levés suspendu',pose:'genouxhaut',d:[3,6,'reps'],how:"Suspendu, monte les genoux à hauteur de hanches sans balancer.",ok:"3 séries de 10"},
+ {id:'ga-lsit',n:'Équerre à la barre',pose:'lsit',d:[4,5,'s'],how:"Suspendu, jambes tendues à l'horizontale.",ok:"10 secondes"}]}
+];
+const EQUIP=[['Cardio',[['tapis','Tapis de course'],['velo','Vélo'],['ellip','Vélo elliptique'],['rameur','Rameur']]],
+['Dos et bras',[['barre','Barre de traction'],['assist','Machine à tractions assistées'],['phaute','Poulie haute (tirage)'],['pbasse','Poulie basse'],['rowing','Machine à rowing']]],
+['Jambes et poitrine',[['presse','Presse à cuisses'],['legcurl','Machine ischios'],['pecs','Machine pectoraux']]],
+['Poids libres et accessoires',[['halteres','Haltères'],['banc','Banc'],['rack','Barre et poids'],['kettle','Kettlebell'],['elastiques','Élastiques'],['sol','Tapis de sol']]]];
+// Pour chaque besoin, la première option dont le matériel est disponible est choisie. La dernière n'exige rien.
+const SLOTS={
+mobdos:[{k:'m-chat',n:'Dos rond, dos creux',d:[1,8,'reps'],pose:'chatvache',how:"À quatre pattes, arrondis puis creuse le dos très lentement, au rythme de ta respiration. Reste dans une amplitude confortable."}],
+coude:[{k:'m-coude',n:'Réveil du coude',d:[2,15,'reps'],pose:'debout',how:"Plie et tends les coudes sans charge, puis tourne les paumes vers le haut et vers le bas. Continue jusqu'à ce que le coude soit bien chaud."}],
+marchedouce:[{k:'c-douce',n:'Marche tranquille',d:[1,8,'min'],pose:'marche',how:"À ton rythme. Arrête si la douleur augmente."}],
+genoux:[{k:'do-genoux',n:'Genoux à la poitrine',d:[2,30,'s'],pose:'genouxpoitrine',how:"Sur le dos, ramène doucement les genoux vers toi. Arrête si ça augmente la douleur."}],
+pontdoux:[{k:'pontf',n:'Pont fessier',d:[2,8,'reps'],pose:'pontfessier',how:"Petite amplitude, sans cambrer. Pousse dans les talons."}],
+echauf:[{k:'c-ellip',q:'ellip',n:'Elliptique tranquille',d:[1,8,'min'],how:"Rythme où tu peux encore parler, bras actifs."},{k:'c-velo',q:'velo',n:'Vélo tranquille',d:[1,8,'min'],how:"Rythme où tu peux encore parler."},{k:'c-tapis',q:'tapis',n:'Marche rapide',d:[1,8,'min'],how:"Marche dynamique, puis quelques cercles d'épaules.",pose:'marche'},{k:'c-rameur',q:'rameur',n:'Rameur tranquille',d:[1,8,'min'],how:"Rythme où tu peux encore parler. Pousse avec les jambes et garde le dos long, sans l'arrondir."},{k:'c-place',n:'Échauffement sur place',d:[1,6,'min'],how:"Marche sur place, cercles d'épaules, rotations de hanches, puis 10 squats lents.",pose:'marche'}],
+tirage:[{k:'phaute',q:'phaute',n:'Tirage vertical à la poulie',d:[3,8,'reps'],kg:1,how:"Tire la barre vers le haut de la poitrine, coudes vers le bas. C'est le mouvement le plus proche de ta traction."},{k:'assist',q:'assist',n:'Tractions à la machine assistée',d:[4,6,'reps'],kg:1,how:"Note le poids d'aide : ici, moins il y en a, plus tu progresses.",less:1},{k:'rowh',q:'halteres',n:'Rowing haltère',d:[4,10,'reps/côté'],kg:1,pose:'rowhaltere',how:"Une main en appui sur un banc pour soulager le dos. Dos plat, tire le coude vers la hanche."},{k:'superman',pose:'superman',n:'Tirage allongé au sol',d:[3,12,'reps'],how:"Sur le ventre, poitrine légèrement décollée, ramène les coudes vers les côtes en serrant les omoplates."}],
+rowing:[{k:'rowing',q:'rowing',n:'Rowing à la machine',d:[3,10,'reps'],kg:1,how:"Poitrine contre l'appui, serre les omoplates une seconde."},{k:'pbasse',q:'pbasse',n:'Rowing à la poulie basse',d:[3,10,'reps'],kg:1,how:"Dos droit, tire vers le nombril sans te balancer."},{k:'rowh',q:'halteres',n:'Rowing haltère',d:[3,10,'reps/côté'],kg:1,pose:'rowhaltere',how:"Une main en appui sur un banc pour soulager le dos. Dos plat, tire le coude vers la hanche."},{k:'rowe',q:'elastiques',n:'Rowing à l’élastique',d:[3,15,'reps'],how:"Élastique fixé devant toi, tire vers le nombril."},{k:'ypost',pose:'yposte',n:'Élévations en Y au sol',d:[3,10,'reps'],how:"Sur le ventre, bras en Y, pouces vers le haut, lève les bras lentement."}],
+jambes:[{k:'presse',q:'presse',n:'Presse à cuisses',d:[3,12,'reps'],kg:1,how:"Descends sans décoller le bas du dos, pousse dans les talons."},{k:'goblet',q:'halteres',n:'Squat avec haltère',d:[3,10,'reps'],kg:1,pose:'squat',how:"Haltère contre la poitrine, dos droit, talons au sol."},{k:'gobletk',q:'kettle',n:'Squat avec kettlebell',d:[3,10,'reps'],kg:1,pose:'squat',how:"Kettlebell contre la poitrine, dos droit, talons au sol."},{k:'squat',n:'Squat',d:[3,12,'reps'],pose:'squat',how:"Descends en trois secondes, remonte normalement. Talons au sol."}],
+pousse:[{k:'pecs',q:'pecs',n:'Machine pectoraux',d:[3,10,'reps'],kg:1,how:"Épaules basses contre le dossier, pousse sans verrouiller les coudes."},{k:'dc',q:'halteres',q2:'banc',n:'Développé couché haltères',d:[3,10,'reps'],kg:1,how:"Coudes à 45 degrés du buste, descends lentement."},{skill:'pompe'}],
+arriere:[{k:'legcurl',q:'legcurl',n:'Machine ischios',d:[3,12,'reps'],kg:1,how:"Reviens lentement, sans lâcher la charge."},{k:'pontf',n:'Pont fessier',d:[3,15,'reps'],pose:'pontfessier',how:"Pousse dans les talons, marque une seconde en haut."}],
+cardio:[{k:'c-tapis',q:'tapis',n:'Marche en pente',d:[1,10,'min'],pose:'marche',how:"Pente de 5 à 10 %, sans te tenir. Efficace et doux pour les genoux."},{k:'c-ellip',q:'ellip',n:'Elliptique',d:[1,10,'min'],how:"Une minute soutenue, une minute facile."},{k:'c-velo',q:'velo',n:'Vélo',d:[1,10,'min'],how:"Une minute soutenue, une minute facile."},{k:'c-rameur',q:'rameur',n:'Rameur',d:[1,10,'min'],how:"Une minute soutenue, une minute facile."},{k:'c-circuit',n:'Circuit sans matériel',d:[3,3,'min'],pose:'marche',how:"Montées de genoux sans saut, squats, fentes arrière : 40 secondes chacun, puis souffle."}]
+};
+const PLANS={
+R:{n:'Réveil du dos',home:1,list:['mobdos','genoux','pontdoux','@dos']},
+A:{n:'Dos et traction',day:3,h:'17 h à 18 h',list:['echauf','mobdos','coude','@traction','tirage','rowing','jambes','@dos','cardio','@focus']},
+B:{n:'Corps entier',day:5,h:'17 h à 18 h',list:['echauf','mobdos','coude','@traction','jambes','pousse','arriere','@dos','cardio','@focus']},
+C:{n:'Barre et souplesse',day:0,home:1,h:'à la maison',list:['echauf','mobdos','coude','@traction','@pompe','jambes','@dos','@lsit','@focus','@focus2']}
+};

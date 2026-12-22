@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Cuivre</title>
+<meta name="claude:search" content="Appli de sport personnelle en français, pensée pour le téléphone, noire et cuivre. On y suit ses compétences par catégorie (traction, dos, souplesse, force), étape par étape avec des figures dessinées à cocher, on lance ses séances guidées avec minuteur et on note son poids, ses records et la forme de son dos et de son coude. Carnet d'entraînement, suivi de musculation, workout tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Josefin+Sans:wght@500;600&display=swap">
+<link rel="stylesheet" href="style.css"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#070605"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-title" content="Cuivre"></head><body>
+<header><a href="#aujourdhui" class="logo">Cuivre</a><button id="installer" class="go" hidden>Installer</button></header>
+<p id="etat" role="status" hidden></p>
+<main id="vue"></main>
+<nav aria-label="Sections"><a href="#aujourdhui">Aujourd’hui</a><a href="#competences">Compétences</a><a href="#progres">Progrès</a><a href="#salle">Matériel</a></nav>
+<section id="seance" hidden aria-label="Séance en cours"></section>
+<div id="toast" role="status"></div>
+<script src="figures.js"></script><script src="data.js"></script><script src="app.js"></script>
+</body></html>
