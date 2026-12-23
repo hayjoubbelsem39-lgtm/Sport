@@ -89,6 +89,9 @@ const EQUIP=[['Cardio',[['tapis','Tapis de course'],['velo','Vélo'],['ellip','V
 ['Poids libres et accessoires',[['halteres','Haltères'],['banc','Banc'],['rack','Barre et poids'],['kettle','Kettlebell'],['elastiques','Élastiques'],['sol','Tapis de sol']]]];
 // Pour chaque besoin, la première option dont le matériel est disponible est choisie. La dernière n'exige rien.
 const SLOTS={
+planche:[{k:'planche',n:'Planche',d:[3,20,'s'],pose:'planche',how:"Avant-bras au sol, corps droit, ventre et fessiers serrés. Pose les genoux si le bas du dos se creuse."}],
+hanches:[{k:'e-hanches',n:'Ouverture des hanches',d:[2,30,'s/côté'],pose:'fentebasse',how:"Genou arrière sur un tapis, serre le fessier et avance doucement le bassin, sans cambrer."}],
+epaules:[{k:'e-epaules',n:'Ouverture des épaules',d:[2,30,'s'],pose:'chiot',how:"Hanches au-dessus des genoux, bras loin devant, laisse descendre la poitrine. Utile aussi pour ta traction."}],
 mobdos:[{k:'m-chat',n:'Dos rond, dos creux',d:[1,8,'reps'],pose:'chatvache',how:"À quatre pattes, arrondis puis creuse le dos très lentement, au rythme de ta respiration. Reste dans une amplitude confortable."}],
 coude:[{k:'m-coude',n:'Réveil du coude',d:[2,15,'reps'],pose:'debout',how:"Plie et tends les coudes sans charge, puis tourne les paumes vers le haut et vers le bas. Continue jusqu'à ce que le coude soit bien chaud."}],
 marchedouce:[{k:'c-douce',n:'Marche tranquille',d:[1,8,'min'],pose:'marche',how:"À ton rythme. Arrête si la douleur augmente."}],
@@ -101,9 +104,11 @@ jambes:[{k:'presse',q:'presse',n:'Presse à cuisses',d:[3,12,'reps'],kg:1,how:"D
 pousse:[{k:'pecs',q:'pecs',n:'Machine pectoraux',d:[3,10,'reps'],kg:1,how:"Épaules basses contre le dossier, pousse sans verrouiller les coudes."},{k:'dc',q:'halteres',q2:'banc',n:'Développé couché haltères',d:[3,10,'reps'],kg:1,how:"Coudes à 45 degrés du buste, descends lentement."},{skill:'pompe'}],
 arriere:[{k:'legcurl',q:'legcurl',n:'Machine ischios',d:[3,12,'reps'],kg:1,how:"Reviens lentement, sans lâcher la charge."},{k:'pontf',n:'Pont fessier',d:[3,15,'reps'],pose:'pontfessier',how:"Pousse dans les talons, marque une seconde en haut."}]
 };
+// Salle : machines et musculation (A, B). Maison : calisthénie (C), souplesse (S), réveil du dos (R).
 const PLANS={
 R:{n:'Réveil du dos',home:1,list:['mobdos','genoux','pontdoux','@dos']},
-A:{n:'Dos et traction',day:3,h:'17 h à 18 h',list:['echauf','mobdos','coude','@cali','tirage','rowing','jambes','@lsit','@gainage','@focus']},
-B:{n:'Corps entier',day:5,h:'17 h à 18 h',list:['echauf','mobdos','coude','@cali','jambes','pousse','arriere','@lsit','@gainage','@focus']},
-C:{n:'Barre et souplesse',day:0,home:1,h:'à la maison',list:['echauf','mobdos','coude','@cali','@pompe','jambes','@lsit','@gainage','@focus']}
+S:{n:'Souplesse',home:1,list:['echauf','mobdos','hanches','epaules','@focus']},
+A:{n:'Dos et jambes',day:3,h:'17 h à 18 h',pose:'rowhaltere',list:['echauf','mobdos','coude','tirage','rowing','jambes','arriere','planche','@gainage']},
+B:{n:'Corps entier',day:5,h:'17 h à 18 h',pose:'squat',list:['echauf','mobdos','coude','jambes','pousse','rowing','arriere','planche','@gainage']},
+C:{n:'Traction et calisthénie',day:0,home:1,h:'à la maison',list:['echauf','mobdos','coude','@cali','@pompe','@lsit','@gainage']}
 };
