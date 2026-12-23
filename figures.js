@@ -70,6 +70,12 @@ poitrine:{f:1,t:90,a:[-72,58],b:[252,122],l:[-84,-98],m:[-96,-82],p:['bar','up']
 dipbas:{f:1,t:90,a:[28,-98],b:[152,278],l:[-86,-94],m:[-94,-86],p:['bar','up']},
 appuibarre:{f:1,t:90,a:[-80,-92],b:[260,272],l:[-87,-91],m:[-93,-89],p:['bar']},
 muscleup:{f:1,t:90,a:[-80,-92],b:[260,272],l:[-87,-91],m:[-93,-89],p:['bar','up']},
+tirageassis:{t:94,h:90,a:[62,78],l:[2,-90],p:['siege','cable','floor']},
+rowassis:{t:86,a:[212,14],l:[-12,-90],p:['siege','appui','floor']},
+pousseassis:{t:96,h:92,a:[-14,4],l:[-2,-88],p:['siege','dossier','poignee','floor']},
+rowpoulie:{t:92,a:[222,6],l:[8,-14,70],p:['siege','cableav','floor']},
+assistee:{f:1,t:90,a:[-5,86],b:[185,94],l:[-88,-92],m:[-92,-88],p:['bar','plateforme','up']},
+montestep:{t:84,a:[-85,-80],l:[-28,-96],m:[-92,-94],p:['marche','floor']},
 rowhaltere:{t:22,a:[165,-90],l:[-75,-105],p:['db','floor']}
 };
 let figN=0;
@@ -91,6 +97,15 @@ function fig(name,o={}){
  if(P.includes('block')){back+=`<rect x="${h1[0]-20}" y="${h1[1]+4}" width="40" height="${Math.max(3,g-h1[1]-4)}" rx="3" fill="${prop}"/>`;x0=Math.min(x0,h1[0]-24);x1=Math.max(x1,h1[0]+24)}
  if(P.includes('wall')){back+=`<rect x="${h1[0]+3}" y="${y0-10}" width="12" height="${g-y0+10}" fill="${prop}"/>`;x1=h1[0]+22}
  if(P.includes('murpieds')){const X=Math.max(l[2][0],fl[0])+6;back+=`<rect x="${X}" y="${y0-10}" width="12" height="${g-y0+10}" fill="${prop}"/>`;x1=Math.max(x1,X+20)}
+ const R=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${Math.max(3,h)}" rx="3" fill="${prop}"/>`;
+ if(P.includes('siege'))back+=R(-20,10,40,8)+R(-4,16,8,g-16);
+ if(P.includes('dossier')){back+=`<path d="M-15 8L${S[0]-17} ${S[1]-8}" stroke="${prop}" stroke-width="9" stroke-linecap="round"/>`;x0=Math.min(x0,S[0]-26)}
+ if(P.includes('appui'))back+=R(S[0]+13,S[1]+2,9,32)+R(S[0]+15,S[1]+30,5,g-S[1]-30);
+ if(P.includes('poignee'))front+=ln([[h1[0]+2,h1[1]-9],[h1[0]+2,h1[1]+9]],5,'#8a7a70');
+ if(P.includes('cable')){back+=ln([h1,[h1[0],y0-14]],2,'#8a7a70');front+=ln([[h1[0]-10,h1[1]-4],[h1[0]+10,h1[1]-4]],6,'#8a7a70');y0-=14}
+ if(P.includes('cableav')){back+=ln([h1,[x1+14,h1[1]]],2,'#8a7a70')+R(x1+12,y0,8,g-y0);front+=ln([[h1[0]+2,h1[1]-7],[h1[0]+2,h1[1]+7]],5,'#8a7a70');x1+=22}
+ if(P.includes('plateforme'))back+=R(-26,Math.max(l[2][1],m[2][1])+13,52,7);
+ if(P.includes('marche'))back+=R(l[2][0]-16,l[2][1]+6,40,g-l[2][1]-6);
  if(P.includes('pole')){back+=`<rect x="${h1[0]-3}" y="${y0-20}" width="7" height="${g-y0+20}" rx="3" fill="${prop}"/>`;x1=Math.max(x1,h1[0]+12);y0-=20}
  if(P.includes('heel'))back+=`<rect x="${l[2][0]-10}" y="${l[2][1]+5}" width="18" height="${Math.max(3,g-l[2][1]-5)}" rx="1" fill="${prop}"/>`;
  if(P.includes('strap'))back+=ln([h1,l[2]],3,'#8a7a70');

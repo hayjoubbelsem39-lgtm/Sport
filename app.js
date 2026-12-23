@@ -37,7 +37,7 @@ const forme=()=>docs['forme-'+ymd()]||{dos:0,coude:0};
 // Une seule figure active par parcours : la première qui n'est pas maîtrisée.
 const path=c=>SKILLS.filter(s=>s.cat===c),fini=s=>nOk(s)===s.steps.length,active=c=>path(c).find(s=>!fini(s))||path(c).at(-1),libre=s=>fini(s)||s===active(s.cat);
 const barre=x=>(POSES[x.pose].p||[]).some(p=>p==='bar'||p==='rail');
-const gear=h=>docs[h?'materiel-maison':'materiel-salle']?.items||(h?['barre']:[]);
+const gear=h=>{const d=docs[h?'materiel-maison':'materiel-salle'];return h?d?.items||['barre']:d?.v?d.items:[...new Set([...SALLE,...d?.items||[]])]};
 const rest=(x,u)=>u==='min'?(x.d[0]>1?60:0):x.d[0]===1?20:/^s/.test(u)?30:x?.kg?90:60;
 const restSk=(s,x)=>s.cat==='souplesse'?20:x.id==='tr-une'||s.id==='front'||s.id==='muscle'||s.id==='vingt'?120:s.id==='traction'||s.id==='atr'?90:60;
 const duree=t=>t<60?t+' s':Math.floor(t/60)+' min'+(t%60?' '+t%60:'');
@@ -48,7 +48,7 @@ function build(key,home){
  const g=gear(home),used=new Set(),out=[],F=forme();
  let list=PLANS[key].list;
  if(F.dos===2)list=['marchedouce','mobdos','genoux','pontdoux'];
- else{if(F.dos===1)list=list.map(s=>s==='jambes'?'pontdoux':s).filter(s=>s!=='arriere'&&s!=='@lsit');if(F.coude)list=list.filter(s=>!['tirage','pousse','@pompe'].includes(s))}
+ else{if(F.dos===1)list=list.map(s=>/^jambes/.test(s)?'pontdoux':s).filter(s=>s!=='arriere'&&s!=='@lsit');if(F.coude)list=list.filter(s=>!['tirage','assiste','pousse','@pompe'].includes(s))}
  // À la maison, le dos se travaille dans la séance souplesse, pour ne pas faire de doublon.
  if(home&&key!=='S'&&F.dos!==2)list=list.filter(s=>s!=='mobdos'&&s!=='@gainage');
  for(const s of list){
@@ -182,7 +182,7 @@ vue.addEventListener('click',e=>{
  else if(d.ok){const i=skill(location.hash.slice(3)).steps.findIndex(x=>x.id===d.ok);ui.fig=location.hash.slice(3);ui.pas=i;acquis(d.ok)}
  else if(d.exp){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({cuivre:1,docs})],{type:'application/json'}));a.download='cuivre-'+ymd()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('Copie dans tes téléchargements')}
  else if(d.imp){const f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.onchange=async()=>{try{const j=JSON.parse(await f.files[0].text());if(j.cuivre!==1||!j.docs||typeof j.docs!=='object')throw 0;const m={...docs,...j.docs};localStorage.setItem('cuivre-docs',JSON.stringify(m));docs=m;render();toast('Copie reprise')}catch{toast('Ce fichier n’est pas une copie de Cuivre')}};f.click()}
- else if(d.tool){const h=matH(),g=gear(h);put(h?'materiel-maison':'materiel-salle',{type:'materiel',items:g.includes(d.tool)?g.filter(x=>x!==d.tool):[...g,d.tool]})}
+ else if(d.tool){const h=matH(),g=gear(h);put(h?'materiel-maison':'materiel-salle',{type:'materiel',v:2,items:g.includes(d.tool)?g.filter(x=>x!==d.tool):[...g,d.tool]})}
  else if(d.del){if(b.dataset.sure)put(d.del,null);else{b.dataset.sure=1;b.textContent='Confirmer ?'}}
 });
 vue.addEventListener('change',e=>{const d=e.target.dataset.sem;if(d!=null){const w=[...semaine()];w[d]=e.target.value;put('reglages',{...docs.reglages,type:'reglages',semaine:w})}});
@@ -207,7 +207,7 @@ const allume=()=>{if(!ecran&&!document.hidden)navigator.wakeLock?.request('scree
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur&&!sea.hidden)allume()});
 function ouvrir(k,h){
  if(!cur){if(!ready)return toast('Tes données se chargent encore');
-  cur={plan:k,n:forme().dos===2?'Séance douce':PLANS[k].n,home:h,t:Date.now(),i:0,feel:'',note:'',ex:build(k,h).map(e=>{const l=lastOf(e.k);return{...e,sets:Array.from({length:e.d[0]},(_,i)=>({r:String(e.d[1]),kg:l?.sets[i]?.kg!=null?fr(l.sets[i].kg):l?.sets.at(-1)?.kg!=null?fr(l.sets.at(-1).kg):'',ok:false}))}})};
+  cur={plan:k,n:forme().dos===2?'Séance douce':PLANS[k].n,home:h,t:Date.now(),i:0,feel:'',note:'',ex:build(k,h).map(e=>{const l=lastOf(e.k);return{...e,sets:Array.from({length:e.d[0]},(_,i)=>({r:String(e.d[1]),kg:l?.sets[i]?.kg!=null?fr(l.sets[i].kg):l?.sets.at(-1)?.kg!=null?fr(l.sets.at(-1).kg):e.init||'',ok:false}))}})};
   lancer(10)}
  ui.pre=null;save();if(location.hash==='#seance')showS();else location.hash='seance';
 }
@@ -216,7 +216,7 @@ function vPre(){
  const k=ui.pre,h=PLANS[k].home||ui.home,F=forme(),L=build(k,h);
  sea.innerHTML=`<div><div class="top"><button class="ic" data-a="back" aria-label="Retour">${FL(1)}</button><b>${h?'À la maison':'À la salle'}</b><span></span></div><h1>${F.dos===2?'Séance douce':PLANS[k].n}</h1><p class="dim">${L.length} exercices, environ ${mins(L)} min</p>${bilan(F)}
  ${!h&&!gear(0).length?'<p class="sm dim"><a class="cu" href="#materiel-salle">Coche les machines de ta salle</a> pour les utiliser. En attendant, voici une séance sans machine.</p>':''}
- <details id="exos" ${ui.ex?'open':''}><summary>Voir les exercices</summary><ul class="exo">${L.map(e=>`<li>${e.pose?fig(e.pose,{label:e.n}):''}<div><h3>${esc(e.n)}</h3><p class="cu sm">${dose(e.d)}${pause(e)?'<br>'+pause(e):''}</p><p class="sm dim">${esc(e.how)}</p></div></li>`).join('')}</ul></details>
+ <details id="exos" ${ui.ex?'open':''}><summary>Voir les exercices</summary><ul class="exo">${L.map(e=>`<li>${e.pose?fig(e.pose,{label:e.n}):''}<div><h3>${esc(e.n)}</h3>${e.m?`<p class="sm">${esc(e.m)}</p>`:''}<p class="cu sm">${dose(e.d)}${pause(e)?'<br>'+pause(e):''}</p><p class="sm dim">${esc(e.how)}</p></div></li>`).join('')}</ul></details>
  <div class="foot"><button class="go wide" id="go2" data-start="${k}" data-h="${h?1:0}">Lancer</button></div></div>`;
 }
 const clock=s=>s<60?String(s):Math.floor(s/60)+':'+p2(s%60);
@@ -259,9 +259,9 @@ function showS(){
  const gros=p.t==='reps'?esc(st.r):p.t==='pret'?(chrono(v)?clock(secs(v,st)):esc(st.r)):clock(p.reste||p.dur);
  const fini=repos?e.sets[p.fait]:null;
  sea.className=repos||p.t==='cote'?'repos':'';
- sea.innerHTML=`<div class="lect">${bar}<div class="fg">${v.pose?fig(v.pose,{label:v.n}):''}</div><h1>${esc(v.n)}</h1><p class="ser">Série ${k+1} sur ${v.sets.length}${st.kg&&v.kg?', '+esc(st.kg)+' kg':''}</p>
+ sea.innerHTML=`<div class="lect${v.kg&&p.t==='reps'?' serre':''}">${bar}<div class="fg">${v.pose?fig(v.pose,{label:v.n}):''}</div><h1>${esc(v.n)}</h1>${v.m?`<p class="mach">${esc(v.m)}</p>`:''}<p class="ser">Série ${k+1} sur ${v.sets.length}${st.kg&&v.kg?', '+esc(st.kg)+' kg'+(v.less?' d’aide':''):''}</p>
  <p class="tit" role="status">${titre}</p><div class="gros" id="gros">${gros}</div>${p.dur?'<div class="jauge"><i id="jauge"></i></div>':''}
- ${p.t==='reps'&&v.kg?pas('kg',st.kg,'Charge (kg)',2.5):''}${repos&&!chrono(e)?pas('r',fini.r,'Réps faites',1)+(e.kg?pas('kg',fini.kg,'Charge (kg)',2.5):''):''}
+ ${p.t==='reps'&&v.kg?pas('kg',st.kg,v.less?'Aide (kg)':'Charge (kg)',v.pas||2.5):''}${repos&&!chrono(e)?pas('r',fini.r,'Réps faites',1)+(e.kg?pas('kg',fini.kg,e.less?'Aide (kg)':'Charge (kg)',e.pas||2.5):''):''}
  ${p.t==='work'||p.t==='cote'||(repos&&!nx)?'':`<p class="how">${esc(v.how)}</p>${l&&v.kg?`<p class="sm dim c">La dernière fois : ${l.sets.map(s=>(s.kg!=null?fr(s.kg)+' kg × ':'')+fr(s.r||0)).join(', ')}</p>`:''}`}
  <div class="foot">${p.t==='pret'?'<button class="go wide geant" data-a="lancer">Lancer</button>':p.t==='reps'?'<button class="go wide geant" data-a="serie">Série finie</button>':`<div class="row"><button class="${p.end?'':'go'}" data-a="pause">${p.end?'Pause':'Reprendre'}</button>${repos?'<button data-a="plus">+15 s</button>':''}<button class="${p.end&&repos?'go':''}" data-a="passer">${repos?'Prêt':'Passer'}</button></div>`}
  <div class="row nav2"><button class="txt" data-a="prev" ${c.i?'':'disabled'}>Exercice précédent</button><button class="txt" data-a="next">${c.i===c.ex.length-1?'Terminer':'Exercice suivant'}</button></div></div></div>`;

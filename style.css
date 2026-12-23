@@ -80,6 +80,8 @@ a.btn{display:block;text-align:center;text-decoration:none}.warn{margin:14px 0}
 #seance.repos{background:#2a140a}#seance.repos .foot{background:#2a140a}#seance.repos .fg{background:none}
 #seance .lect .fg{flex:0 1 auto;background:none}#seance .lect .fg svg{height:min(23vh,210px)}.lect{text-align:center}.lect .top b{text-align:left}#seance .lect h1{font-size:26px;margin-top:8px}.ser{color:var(--dim);margin:2px 0}.tit{font-weight:600;font-size:20px;color:var(--hi);margin:12px 0 0}
 .date{font-size:25px}.hero.bas svg{height:min(31vh,250px)}
+#seance .serre .fg svg{height:min(17vh,170px)}.serre .gros{font-size:clamp(84px,25vw,130px)}.serre .tit{margin-top:4px}
+.mach{color:var(--hi);font-weight:600;font-size:15px;margin:3px 0 0}
 .gros{font:600 clamp(104px,34vw,170px)/1 "Josefin Sans",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);padding-top:.1em}.jauge{height:8px;border-radius:4px;background:#382820;margin:2px 0 14px;overflow:hidden}.jauge i{display:block;height:100%;background:var(--metal)}
 .how{color:var(--dim);font-size:15px;max-width:46ch;margin:8px auto}.pas{display:grid;grid-template-columns:1fr 52px 84px 52px;gap:8px;align-items:center;text-align:left;margin:8px 0}.pas button{padding:0;font-size:24px}.pas input{text-align:center;font-size:19px}
 .geant{min-height:68px;font-size:21px}.nav2{margin-top:6px}.nav2 button{font-size:14px;padding:8px 0;min-height:44px}.nav2 button:disabled{opacity:.3}.foot .row .go{flex:1.4}
