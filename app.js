@@ -87,7 +87,14 @@ function vJour(){
  +(g==='C'?bloc('C','Barre de traction',duJour('C')?'Barre faite, bravo !':'',1):'')+bloc(S.k,salle?'Ce soir, souplesse':'Souplesse',S.fait?'Souplesse faite, bravo !':'',!salle)
  +`<div class="marche">${coche(m,'id="marche" data-marche="1"','Marche','Le matin, à ton rythme')}</div>${!salle&&d<8?`<p class="dim sm c">Prochaine séance à la salle : ${d===1?'demain':JOURS[add(t,d).getDay()]}</p>`:''}`;
 }
-const vPlus=()=>`<h1>Plus</h1><p class="dim">Tout ce qui est ici est facultatif.</p><ul class="lst menu">${all('photo').length?'':li('button data-imp="1"','Ajouter les photos de mes machines','Choisis le fichier cuivre-photos')}${li('a href="#progres"','Mon poids et mes progrès','Pesées, records, séances passées')}${li('a href="#competences"','Mes figures','Traction, équerre, grand écart, étape par étape')}${li('button data-go="C"','Barre de traction',build('C').map(e=>e.n).join(', '))}${['A','B'].map(k=>li(`a href="#salle-${k}"`,'Salle : '+PLANS[k].n.toLowerCase(),'Pour la faire un autre jour')).join('')}${li('a href="#semaine"','Mes jours','Choisir les jours de salle et de barre')}</ul>`;
+const vPlus=()=>`<h1>Plus</h1><p class="dim">Tout ce qui est ici est facultatif.</p><ul class="lst menu">${all('photo').length?'':li('a href="#photos"','Ajouter les photos de mes machines','Avec le code donné par Claude')}${li('a href="#progres"','Mon poids et mes progrès','Pesées, records, séances passées')}${li('a href="#competences"','Mes figures','Traction, équerre, grand écart, étape par étape')}${li('button data-go="C"','Barre de traction',build('C').map(e=>e.n).join(', '))}${['A','B'].map(k=>li(`a href="#salle-${k}"`,'Salle : '+PLANS[k].n.toLowerCase(),'Pour la faire un autre jour')).join('')}${li('a href="#semaine"','Mes jours','Choisir les jours de salle et de barre')}</ul>`;
+const vPhotos=()=>`<h1>Mes photos</h1>${all('photo').length?'<p>Tes photos sont dans l’appli.</p>':`<p>Tape le code. Les espaces et les majuscules ne comptent pas.</p><form id="fCode"><label>Code<input id="code" autocomplete="off" autocapitalize="none" spellcheck="false" required></label><button class="go">Ajouter</button></form>`}`;
+// photos.bin est chiffré (sel 16, iv 12, puis AES-GCM) : illisible sans le code.
+async function dechiffrer(code){
+ const r=await fetch('photos.bin');if(!r.ok)throw Error('reseau');
+ const b=new Uint8Array(await r.arrayBuffer()),c=crypto.subtle,k=await c.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey']),key=await c.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b.slice(0,16),iterations:300000},k,{name:'AES-GCM',length:256},false,['decrypt']);
+ return JSON.parse(new TextDecoder().decode(await c.decrypt({name:'AES-GCM',iv:b.slice(16,28)},key,b.slice(28))));
+}
 const vSemaine=()=>`<h1>Mes jours</h1><p class="dim">La souplesse reste tous les soirs.</p>${[1,2,3,4,5,6,0].map(d=>`<label class="sel"><b>${cap(JOURS[d])}</b><select id="sem-${d}" data-sem="${d}">${['','A','B','C'].map(k=>`<option value="${k}" ${semaine()[d]===k?'selected':''}>${k?(PLANS[k].home?'':'Salle : ')+PLANS[k].n.replace(/^D/,PLANS[k].home?'D':'d'):'Souplesse seulement'}</option>`).join('')}</select></label>`).join('')}`;
 function vComp(){
  const c=ui.cat||'cali',L=path(c),a=active(c);
@@ -133,7 +140,7 @@ function render(){
  if(vue.contains(document.activeElement)&&document.activeElement.tagName==='INPUT'){dirty=true;return}
  dirty=false;const h=location.hash.slice(1),s=/^[fc]-/.test(h)&&skill(h.slice(2)),fid=vue.contains(document.activeElement)?document.activeElement.id:'',open=$('details')?.open&&$('details').id;
  if(h==='seance'){if(cur)return showS();history.replaceState(null,'','#jour');return render()}
- const sa=/^salle-([AB])$/.exec(h),v=s?vSkill(s):sa?`<h1 class="lieu">${PLANS[sa[1]].n}</h1>`+liste(sa[1]):{competences:vComp,progres:vProg,semaine:vSemaine,plus:vPlus}[h]?.();ici=location.hash;
+ const sa=/^salle-([AB])$/.exec(h),v=s?vSkill(s):sa?`<h1 class="lieu">${PLANS[sa[1]].n}</h1>`+liste(sa[1]):{competences:vComp,progres:vProg,semaine:vSemaine,plus:vPlus,photos:vPhotos}[h]?.();ici=location.hash;
  if(!sea.hidden){sea.hidden=true;document.body.style.overflow=''}
  vue.innerHTML=v||vJour();$('#retour').hidden=!v;$('#plus').hidden=!!v;
  if(open&&$('details')?.id===open)$('details').open=true;if(fid)document.getElementById(fid)?.focus({preventScroll:true});courbe();
@@ -164,6 +171,11 @@ vue.addEventListener('click',e=>{
 vue.addEventListener('change',e=>{const d=e.target.dataset.sem;if(d!=null){const w=[...semaine()];w[d]=e.target.value;put('reglages',{...docs.reglages,type:'reglages',sem:w})}});
 vue.addEventListener('submit',async e=>{
  e.preventDefault();const ok=k=>k>=30&&k<=300;
+ if(e.target.id==='fCode'){
+  const code=$('#code').value.toLowerCase().replace(/[^a-z0-9]/g,'');document.activeElement.blur();let j;toast('Un instant…');
+  try{j=await dechiffrer(code)}catch(x){return toast(x.name==='OperationError'?'Ce n’est pas le bon code, vérifie-le':'Pas de connexion, réessaie')}
+  try{const m={...docs,...j.docs};localStorage.setItem('cuivre-docs',JSON.stringify(m));docs=m;location.hash='jour';toast('Photos ajoutées')}catch{toast('Mémoire du téléphone pleine')}
+  return}
  if(e.target.id==='fPoids'){const k=num($('#kg').value);if(!ok(k))return toast('Entre un poids en kg, par exemple 93,5');document.activeElement.blur();if(await put('poids-'+ymd(),{type:'poids',kg:k,date:ymd()})){ui.kg='';render();toast('Poids noté')}}
  else{const a=num($('#dep').value),b=num($('#obj').value),cp=num($('#cap').value);if(!ok(a)||!ok(b))return toast('Entre deux poids en kg');document.activeElement.blur();if(await put('poids-'+ymd(),{type:'poids',kg:a,date:ymd()}))put('reglages',{...docs.reglages,type:'reglages',objectif:b,...(ok(cp)?{cap:cp}:{})})}
 });
