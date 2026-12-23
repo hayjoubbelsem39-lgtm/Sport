@@ -44,6 +44,10 @@ const SKILLS=[
  {id:'mu-dips',n:'Dips à la barre',pose:'dipbas',d:[4,4,'reps'],how:"Depuis l'appui, descends la poitrine vers la barre puis repousse.",ok:"8 dips d'affilée"},
  {id:'mu-poitrine',n:'Traction poitrine à la barre',pose:'poitrine',d:[5,3,'reps'],how:"Tire vite et haut, jusqu'à toucher la barre avec la poitrine.",ok:"5 d'affilée"},
  {id:'mu-up',n:'Muscle-up',pose:'muscleup',d:[5,1,'reps'],how:"Tire très haut, bascule les épaules au-dessus de la barre, puis tends les bras.",ok:"1 muscle-up propre"}]},
+{id:'vingt',cat:'cali',n:'20 tractions',warn:"Beaucoup de répétitions fatiguent les coudes. Si l'un d'eux tire, réduis les séries.",why:"Ton grand objectif : 20 tractions d'affilée.",steps:[
+ {id:'tr-dix',n:'10 tractions',pose:'traction',d:[4,5,'reps'],how:"Bras tendus en bas, menton au-dessus de la barre. Garde une ou deux répétitions en réserve à chaque série.",ok:"10 tractions d'affilée, sans élan"},
+ {id:'tr-quinze',n:'15 tractions',pose:'traction',d:[4,8,'reps'],how:"Descends en contrôlant à chaque répétition et monte le total de la séance petit à petit.",ok:"15 tractions d'affilée, sans élan"},
+ {id:'tr-vingt',n:'20 tractions',pose:'traction',d:[4,10,'reps'],how:"Rythme régulier, respire à chaque descente. Tente les 20 un jour où tu te sens en forme, après un bon échauffement.",ok:"20 tractions d'affilée, sans élan"}]},
 {id:'squat',cat:'souplesse',n:'Squat profond bras levés',why:"Ouvre les chevilles, les hanches et les épaules.",steps:[
  {id:'sq-poteau',n:'Squat tenu à un appui',pose:'squatpoteau',d:[3,30,'s'],how:"Tiens un montant solide, descends bas et laisse les hanches s'ouvrir.",ok:"45 secondes, talons au sol"},
  {id:'sq-talons',n:'Squat talons surélevés',pose:'squattalons',d:[3,30,'s'],how:"Une petite cale sous les talons, dos long, genoux dans l'axe des pieds.",ok:"30 secondes sans te tenir"},

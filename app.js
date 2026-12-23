@@ -39,7 +39,7 @@ const path=c=>SKILLS.filter(s=>s.cat===c),fini=s=>nOk(s)===s.steps.length,active
 const barre=x=>(POSES[x.pose].p||[]).some(p=>p==='bar'||p==='rail');
 const gear=h=>docs[h?'materiel-maison':'materiel-salle']?.items||(h?['barre']:[]);
 const rest=(x,u)=>u==='min'?(x.d[0]>1?60:0):/^s/.test(u)?30:x?.kg?90:60;
-const restSk=(s,x)=>s.cat==='souplesse'?20:x.id==='tr-une'||s.id==='front'||s.id==='muscle'?120:s.id==='traction'||s.id==='atr'?90:60;
+const restSk=(s,x)=>s.cat==='souplesse'?20:x.id==='tr-une'||s.id==='front'||s.id==='muscle'||s.id==='vingt'?120:s.id==='traction'||s.id==='atr'?90:60;
 const duree=t=>t<60?t+' s':Math.floor(t/60)+' min'+(t%60?' '+t%60:'');
 const reps=e=>!e.d[2].startsWith('reps')||e.d[1]===1?'':['tr-negative','at-libre'].includes(e.k||e.id)?'Entre deux reps : quelques secondes, le temps de te replacer.':'Entre deux reps : pas de pause, enchaîne calmement.';
 const pause=e=>e.rest&&e.d[0]>1?`Repos : ${duree(e.rest)} entre les séries`:'';
