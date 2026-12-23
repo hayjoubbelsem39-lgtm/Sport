@@ -132,3 +132,14 @@ function fig(name,o={}){
  const fr=q.f;
  return `<svg viewBox="${vx.toFixed(1)} ${vy.toFixed(1)} ${W.toFixed(1)} ${HH.toFixed(1)}" role="img" aria-label="${o.label||'Position illustrée'}"><defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient><linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#b9aaa0"/><stop offset="1" stop-color="#4b403a"/></linearGradient></defs>${back}${leg(m,fm2,!fr)}${arm(b,!fr)}${leg(l,fl)}${fr?ln([[-7,0],[7,0]],15,G)+`<path d="M-8 2L-14 ${S[1]+1}Q0 ${S[1]-7} 14 ${S[1]+1}L8 2Z" transform="translate(${S[0]*.5} 0)" fill="${G}" stroke="${G}" stroke-width="7" stroke-linejoin="round"/>`:`<path d="M0 0Q${(2*M[0]-S[0]/2).toFixed(1)} ${(2*M[1]-S[1]/2).toFixed(1)} ${S[0].toFixed(1)} ${S[1].toFixed(1)}" fill="none" stroke="${G}" stroke-width="20" stroke-linecap="round"/>`}${ln([S,hd],8,G)}<circle cx="${hd[0]}" cy="${hd[1]}" r="10.5" fill="${G}"/><circle cx="${hd[0]-3}" cy="${hd[1]-3.5}" r="3" fill="${c[3]}" opacity=".5"/>${arm(a)}${front}</svg>`;
 }
+
+// Silhouette de face et de dos. mu : « principaux/secondaires ».
+function corps(mu){
+ const[P,Q]=mu.split('/').map(x=>x.split(' ')),c=k=>P.includes(k)?'#f0a26f':Q.includes(k)?'#8f5434':'#352822';
+ const E=(k,x,y,a,b,t=0)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${c(k)}" transform="rotate(${t} ${x} ${y})"/>`,D=(k,d)=>`<path d="${d}" fill="${c(k)}"/>`;
+ const bras=k=>E('ep',20.5,38,7,7.5)+E(k,25.5,55,4.6,10.5,-12)+E('av',30.5,77,4,11.5,-12)+E('',34,93,3.2,4.5,-12);
+ const face=bras('bi')+D('pec','M.8 33Q11 29 16 34Q18 46 9 48.500Q3 49 .8 46Z')+D('ab','M.8 51L8 51.500L8 78Q5 85 .8 87Z')+D('ob','M9.800 51L16 46L14.500 66L16 83L9.800 79Z')+D('','M.8 90L16 86L16 93L5 96L.8 97Z')+E('qu',11,115,5.800,20,3)+E('ad',3.700,108,2.400,13)+E('',9.500,153,4.600,16)+E('',11,173,5,3);
+ const dos=bras('tri')+D('tr','M0 23L3 25L15 31L6 39L.6 53L0 53Z')+D('mi','M7.500 40L15 37L14.500 49L1.400 57Z')+D('do','M16.500 44L16 57L11 72L1 77L1 60L14 52Z')+D('lo','M1 79L10 75L12 84L1 88Z')+E('fe',8,96,7.400,8.500)+E('is',9.500,121,6,15.500,2)+E('mo',9.500,151,5,14)+E('',10,173,4.500,3);
+ const F=(x,g,t)=>`<g transform="translate(${x} 0)"><circle cy="12" r="8.500" fill="#352822"/><g>${g}</g><g transform="scale(-1 1)">${g}</g><text y="190" text-anchor="middle" font-size="10" fill="#ab988b">${t}</text></g>`;
+ return `<svg class="corps" viewBox="0 0 170 194" role="img" aria-label="Silhouette de face et de dos, muscles en couleur">${F(43,face,'Face')}${F(127,dos,'Dos')}</svg>`;
+}

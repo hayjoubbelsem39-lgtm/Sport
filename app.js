@@ -37,19 +37,22 @@ const got=id=>!!docs['acquis-'+id],skill=id=>SKILLS.find(s=>s.id===id),nowStep=s
 const path=c=>SKILLS.filter(s=>s.cat===c),fini=s=>nOk(s)===s.steps.length,active=c=>path(c).find(s=>!fini(s))||path(c).at(-1),libre=s=>s.cat==='souplesse'||fini(s)||s===active(s.cat);
 const restSk=(s,x)=>s.cat==='souplesse'?20:x.id==='tr-une'||s.id==='front'||s.id==='muscle'||s.id==='vingt'?120:s.id==='traction'||s.id==='atr'?90:60;
 const duree=t=>t<60?t+' s':Math.floor(t/60)+' min'+(t%60?' '+t%60:'');
-const reps=e=>!e.d[2].startsWith('reps')||e.d[1]===1?'':['tr-negative','at-libre'].includes(e.k||e.id)?'Entre deux reps : quelques secondes, le temps de te replacer.':'Entre deux reps : pas de pause, enchaîne calmement.';
+const reps=e=>!e.d[2].startsWith('reps')||e.d[1]===1?'':['tr-negative','at-libre'].includes(e.k||e.id)?'Entre deux répétitions : quelques secondes, le temps de te replacer.':'Entre deux répétitions : pas de pause, enchaîne calmement.';
 const doseSk=(s,x)=>s.cat==='souplesse'?[Math.max(3,x.d[0]),x.d[1],x.d[2]]:x.d,pl=(n,m)=>n+' '+m+(n>1?'s':'');
+const titreMu=(s,x)=>s.cat==='souplesse'&&x.id!=='po-fessier'?'Étire':'Travaille';
+const nomsMu=(mu,tout)=>{const[a,b]=mu.split('/').map(t=>t.split(' ').filter(Boolean).map(k=>tout?MUSCLES[k]:MUSCLES[k].replace(/ \(.*/,'')));return cap([...new Set(tout?a:a.map(x=>x==='milieu du dos'?'dos':x))].join(', '))+(tout&&b.length?', et un peu : '+b.join(', '):'')};
+const musc=(mu,ti)=>`<div class="mus">${corps(mu)}<p><b>${ti}</b><br>${nomsMu(mu,1)}</p></div>`;
 function build(k){
  const vus=new Set();
  return PLANS[k].list.map(x=>{
-  if(x[0]!=='@')return{k:x,...EXOS[x]};
+  if(x[0]!=='@')return{k:x,ti:EXOS[x].et?'Étire':'Travaille',...EXOS[x]};
   const s=x==='@cali'?active('cali'):skill(x.slice(1)),e=nowStep(s),d=doseSk(s,e);
-  return{k:e.id,n:e.n,d,how:e.how,pose:e.pose,step:e.id,ok:e.ok,rest:restSk(s,e)};
+  return{k:e.id,n:e.n,d,how:e.how,pose:e.pose,step:e.id,ok:e.ok,rest:restSk(s,e),mu:MU[e.id]||MU[s.id],ti:titreMu(s,e)};
  }).filter(e=>!vus.has(e.k)&&vus.add(e.k));
 }
-const dose=d=>d[2]==='min'?(d[0]>1?d[0]+' × ':'')+d[1]+' min':`${d[0]} × ${d[1]} ${d[2].replace('/',' par ')}`;
+const dose=d=>d[2]==='min'?(d[0]>1?d[0]+' × ':'')+d[1]+' min':`${d[0]} × ${d[1]} ${d[2].replace('reps','répétitions').replace('/',' par ')}`;
 const mins=L=>Math.round(L.reduce((t,e)=>{const[s,r,u]=e.d,w=u==='min'?r*60:/^s/.test(u)?r*(u.includes('/')?2:1):45;return t+s*(w+(e.rest||0))+30},0)/60);
-const semaine=()=>docs.reglages?.jours||(docs.reglages?.semaine||SEMAINE).map(k=>k==='A'||k==='B'?k:''),JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const semaine=()=>docs.reglages?.sem||(docs.reglages?.jours||docs.reglages?.semaine||SEMAINE).map((k,i)=>k==='A'||k==='B'?k:SEMAINE[i]==='C'?'C':''),salleLe=d=>/^[AB]$/.test(semaine()[d.getDay()]),JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
 const seances=()=>all('seance').sort((a,b)=>b.t-a.t);
 const monday=(d=new Date())=>add(d,-((d.getDay()+6)%7));
 // Souplesse : on alterne avec la dernière série faite, même si un soir a sauté.
@@ -68,18 +71,22 @@ const charge=e=>docs.charges?.v?.[e.k]??lastOf(e.k)?.sets.at(-1)?.kg??num(e.init
 const unite=e=>e.less?' kg d’aide':' kg';
 function liste(k){
  const L=build(k),f=new Set((duJour(k)?.items||[]).map(x=>x.k)),n=L.filter(e=>f.has(e.k)).length;
- return `<p class="cu compte" role="status">${n===L.length?'Séance finie, bravo !':n?n+' sur '+L.length:'Touche un exercice quand il est fait'}</p><ul class="faire">${L.map(e=>{const kg=charge(e),c=conseil(e);return `<li class="${f.has(e.k)?'ok':''}">${coche(f.has(e.k),`id="x-${e.k}" data-fait="${e.k}" data-plan="${k}"`,esc(e.n),dose(e.d).replace(' reps','')+(c!=null?`<span class="cu">, essaie ${fr(c)} kg</span>`:''),fig(e.pose,{label:''}))}<button class="kg" id="d-${e.k}" data-detail="${e.k}" aria-label="${e.kg?'Charge et explication':'Explication'} : ${esc(e.n)}">${e.kg?(kg!=null?fr(kg)+' kg':'+ kg'):'Voir'}</button></li>`}).join('')}</ul>`;
+ return `<p class="cu compte" role="status">${n===L.length?'Séance finie, bravo !':n?n+' sur '+L.length:'Touche un exercice quand il est fait'}</p><ul class="faire">${L.map(e=>{const kg=charge(e),c=conseil(e);return `<li class="${f.has(e.k)?'ok':''}">${coche(f.has(e.k),`id="x-${e.k}" data-fait="${e.k}" data-plan="${k}"`,esc(e.n),`${dose(e.d).replace(' répétitions','')}, ${nomsMu(e.mu).toLowerCase()}`+(c!=null?`<br><span class="cu">Essaie ${fr(c)} kg</span>`:''),fig(e.pose,{label:''}))}<button class="kg" id="d-${e.k}" data-detail="${e.k}" aria-label="${e.kg?'Charge et explication':'Explication'} : ${esc(e.n)}">${e.kg?(kg!=null?fr(kg)+' kg':'+ kg'):'Voir'}</button></li>`}).join('')}</ul>`;
+}
+// Un bloc à faire à la maison : ses exercices, puis le bouton. Toucher un exercice ouvre son explication.
+function bloc(k,titre,fait,detaille){
+ const L=build(k),enc=cur?.plan===k;
+ return `<h2 class="soir">${titre}<span>${mins(L)} min</span></h2>${detaille?`<ul class="ex3">${L.map(e=>`<li><button data-detail="${e.k}">${fig(e.pose,{label:''})}<span><b>${esc(e.n)}</b><br><span class="dim sm">${e.ti} : ${nomsMu(e.mu).toLowerCase()}</span></span></button></li>`).join('')}</ul>`:`<p class="dim sm">${L.map(e=>esc(e.n)).join(', ')}</p>`}${fait?`<p class="cu c bravo">${fait}</p>`:`<button class="go wide geant" id="go-${k[0]}" data-go="${k}">${enc?'Reprendre':'Lancer'}</button>`}`;
 }
 function vJour(){
- const t=new Date(),g=semaine()[t.getDay()],S=soir(),L=build(S.k),m=!!docs['marche-'+ymd()],enc=cur?.plan===S.k,date=cap(fd(t,{weekday:'long',day:'numeric',month:'long'}));
- const go=g?`${enc?'Reprendre la souplesse':'Souplesse, '+mins(L)+' min'}`:enc?'Reprendre':'Lancer',btn=S.fait?'<p class="cu c bravo">Souplesse faite, bravo !</p>':`<button class="go wide geant" id="go" data-go="${S.k}">${go}</button>`;
- let d=1;while(d<8&&!semaine()[add(t,d).getDay()])d++;
- return `<p class="dim c">${date}</p>`+(g?`<h1 class="lieu">${PLANS[g].n}</h1>${liste(g)}<h2 class="soir">Ce soir</h2>${btn}`
- :`<h1 class="lieu">Souplesse</h1><div class="hero bas">${fig(L[0].pose,{label:L[0].n,min:175})}<p>${L.map(e=>esc(e.n)).join('<br>')}</p><p class="cu">${mins(L)} minutes</p></div>${btn}`)
- +`<div class="marche">${coche(m,'id="marche" data-marche="1"','Marche','Le matin, à ton rythme')}</div>${!g&&d<8?`<p class="dim sm c">Prochaine séance à la salle : ${d===1?'demain':JOURS[add(t,d).getDay()]}</p>`:''}`;
+ const t=new Date(),g=semaine()[t.getDay()],salle=salleLe(t),S=soir(),m=!!docs['marche-'+ymd()];
+ let d=1;while(d<8&&!salleLe(add(t,d)))d++;
+ return `<p class="dim c">${cap(fd(t,{weekday:'long',day:'numeric',month:'long'}))}</p>`+(salle?`<h1 class="lieu">${PLANS[g].n}</h1>${liste(g)}`:`<h1 class="lieu">${g==='C'?'Barre et souplesse':'Souplesse'}</h1>`)
+ +(g==='C'?bloc('C','Barre de traction',duJour('C')?'Barre faite, bravo !':'',1):'')+bloc(S.k,salle?'Ce soir, souplesse':'Souplesse',S.fait?'Souplesse faite, bravo !':'',!salle)
+ +`<div class="marche">${coche(m,'id="marche" data-marche="1"','Marche','Le matin, à ton rythme')}</div>${!salle&&d<8?`<p class="dim sm c">Prochaine séance à la salle : ${d===1?'demain':JOURS[add(t,d).getDay()]}</p>`:''}`;
 }
-const vPlus=()=>`<h1>Plus</h1><p class="dim">Tout ce qui est ici est facultatif.</p><ul class="lst menu">${li('a href="#progres"','Mon poids et mes progrès','Pesées, records, séances passées')}${li('a href="#competences"','Mes figures','Traction, L-sit, grand écart, étape par étape')}${li('button data-go="C"','Barre et calisthénie',build('C').map(e=>e.n).join(', '))}${['A','B'].map(k=>li(`a href="#salle-${k}"`,'Salle : '+PLANS[k].n.toLowerCase(),'Pour la faire un autre jour')).join('')}${li('a href="#semaine"','Mes jours de salle','Changer ou ajouter un jour')}</ul>`;
-const vSemaine=()=>`<h1>Mes jours de salle</h1><p class="dim">La souplesse reste tous les soirs.</p>${[1,2,3,4,5,6,0].map(d=>`<label class="sel"><b>${cap(JOURS[d])}</b><select id="sem-${d}" data-sem="${d}">${['','A','B'].map(k=>`<option value="${k}" ${semaine()[d]===k?'selected':''}>${k?PLANS[k].n:'Pas de salle'}</option>`).join('')}</select></label>`).join('')}`;
+const vPlus=()=>`<h1>Plus</h1><p class="dim">Tout ce qui est ici est facultatif.</p><ul class="lst menu">${li('a href="#progres"','Mon poids et mes progrès','Pesées, records, séances passées')}${li('a href="#competences"','Mes figures','Traction, équerre, grand écart, étape par étape')}${li('button data-go="C"','Barre de traction',build('C').map(e=>e.n).join(', '))}${['A','B'].map(k=>li(`a href="#salle-${k}"`,'Salle : '+PLANS[k].n.toLowerCase(),'Pour la faire un autre jour')).join('')}${li('a href="#semaine"','Mes jours','Choisir les jours de salle et de barre')}</ul>`;
+const vSemaine=()=>`<h1>Mes jours</h1><p class="dim">La souplesse reste tous les soirs.</p>${[1,2,3,4,5,6,0].map(d=>`<label class="sel"><b>${cap(JOURS[d])}</b><select id="sem-${d}" data-sem="${d}">${['','A','B','C'].map(k=>`<option value="${k}" ${semaine()[d]===k?'selected':''}>${k?(PLANS[k].home?'':'Salle : ')+PLANS[k].n.replace(/^D/,PLANS[k].home?'D':'d'):'Souplesse seulement'}</option>`).join('')}</select></label>`).join('')}`;
 function vComp(){
  const c=ui.cat||'cali',L=path(c),a=active(c);
  return `<h1>Figures</h1><div class="seg tri">${CATS.map(x=>`<button id="t-${x.id}" data-cat="${x.id}" aria-pressed="${x.id===c}">${x.n}</button>`).join('')}</div><p class="dim">${c==='souplesse'?'Tu travailles chaque figure un soir sur deux, étape par étape.':'Une figure à la fois. La suivante se débloque quand tu maîtrises celle-ci.'}</p>
@@ -89,14 +96,14 @@ function vSkill(s){
  const n=s.steps.indexOf(nowStep(s)),i=Math.min(s.steps.length-1,Math.max(0,ui.fig===s.id&&ui.pas!=null?ui.pas:n)),x=s.steps[i],ok=docs['acquis-'+x.id],L=path(s.cat),av=L[L.indexOf(s)-1],op=libre(s),suiv=L[L.indexOf(s)+1];
  return `<div class="fighead"><h1>${esc(s.n)}</h1><p class="dim">Étape ${i+1} sur ${s.steps.length}</p></div>
  <div class="stage" id="stage"><button class="ar" id="prec" data-pas="${i-1}" ${i?'':'disabled'} aria-label="Étape précédente">${FL(1)}</button>${fig(x.pose,{dull:!ok&&(!op||i>n),label:x.n,min:165})}<button class="ar" id="suiv" data-pas="${i+1}" ${i<s.steps.length-1?'':'disabled'} aria-label="Étape suivante">${FL(0)}</button></div>${rungs(s)}
- <h2>${esc(x.n)}</h2><p>${esc(x.how)}</p><dl><div><dt>Entraînement</dt><dd>${dose(doseSk(s,x))}</dd></div><div><dt>Repos</dt><dd>${duree(restSk(s,x))} entre les séries${reps(x)?`<br><span class="sm dim">${reps(x)}</span>`:''}</dd></div><div><dt>Maîtrisée quand</dt><dd>${esc(x.ok)}</dd></div></dl>
+ <h2>${esc(x.n)}</h2><p>${esc(x.how)}</p><dl><div><dt>Entraînement</dt><dd>${dose(doseSk(s,x))}</dd></div><div><dt>${titreMu(s,x)}</dt><dd>${nomsMu(MU[x.id]||MU[s.id],1)}</dd></div><div><dt>Repos</dt><dd>${duree(restSk(s,x))} entre les séries${reps(x)?`<br><span class="sm dim">${reps(x)}</span>`:''}</dd></div><div><dt>Maîtrisée quand</dt><dd>${esc(x.ok)}</dd></div></dl>
  ${ok?`<p class="cu">Maîtrisée le ${fd(day(ok.date))}</p>${fini(s)&&suiv&&!fini(suiv)&&s.cat==='cali'?`<a class="btn go wide" href="#f-${suiv.id}">Figure suivante : ${esc(suiv.n)}</a>`:i<s.steps.length-1?`<button class="go wide" id="cont" data-pas="${i+1}">Étape suivante</button>`:''}<button class="txt" id="ann" data-ok="${x.id}">Annuler cette étape</button>`
  :!op?`<p class="warn">Débloquée quand tu maîtrises « ${esc(av.n)} ».</p>`:i>n?`<p class="warn">D’abord : ${esc(s.steps[n].n.toLowerCase())}.</p><button class="wide" id="cont" data-pas="${n}">Revenir à mon étape</button>`:`<button class="go wide" id="yes" data-ok="${x.id}">J’y arrive</button>`}
  ${s.warn?`<p class="sm warn">${esc(s.warn)}</p>`:''}${s.id==='traction'?'<p class="sm dim">Avant de te suspendre chez toi, vérifie que ta barre est bien fixée et prévue pour ton poids.</p>':''}${s.cat==='souplesse'?'<p class="sm dim">Échauffe-toi 5 minutes avant. Tu dois sentir un étirement, jamais une douleur vive.</p>':''}`;
 }
 const FL=g=>`<svg class="fl" viewBox="0 0 24 24" aria-hidden="true"><path d="${g?'M15 4l-8 8 8 8':'M9 4l8 8-8 8'}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function records(){
- const R={};for(const s of[...seances()].reverse())for(const e of s.items||[]){const kg=e.sets.map(x=>x.kg).filter(x=>x>0),v=kg.length?(e.less?Math.min(...kg):Math.max(...kg)):Math.max(...e.sets.map(x=>x.r||0)),u=kg.length?(e.less?'kg d’aide':'kg'):e.u;if(!v||e.u==='min')continue;const k=e.k+(kg.length?'k':'r'),r=R[k]??={n:e.n,u,first:v,best:v};r.best=e.less&&kg.length?Math.min(r.best,v):Math.max(r.best,v)}
+ const R={};for(const s of[...seances()].reverse())for(const e of s.items||[]){const kg=e.sets.map(x=>x.kg).filter(x=>x>0),v=kg.length?(e.less?Math.min(...kg):Math.max(...kg)):Math.max(...e.sets.map(x=>x.r||0)),u=kg.length?(e.less?'kg d’aide':'kg'):e.u.replace('reps','répétitions');if(!v||e.u==='min')continue;const k=e.k+(kg.length?'k':'r'),r=R[k]??={n:EXOS[e.k]?.n||e.n,u,first:v,best:v};r.best=e.less&&kg.length?Math.min(r.best,v):Math.max(r.best,v)}
  return Object.values(R);
 }
 const SAUVE='<h2>Sauvegarde</h2><p class="dim">Ton suivi est enregistré sur ce téléphone uniquement. Garde une copie de temps en temps, surtout avant de changer de téléphone.</p><div class="row" style="justify-content:start;flex-wrap:wrap"><button id="exporter" data-exp="1">Créer une copie</button><button id="importer" data-imp="1">Reprendre une copie</button></div>';
@@ -152,7 +159,7 @@ vue.addEventListener('click',e=>{
  else if(d.imp){const f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.onchange=async()=>{try{const j=JSON.parse(await f.files[0].text());if(j.cuivre!==1||!j.docs||typeof j.docs!=='object')throw 0;const m={...docs,...j.docs};localStorage.setItem('cuivre-docs',JSON.stringify(m));docs=m;render();toast('Copie reprise')}catch{toast('Ce fichier n’est pas une copie de Cuivre')}};f.click()}
  else if(d.del){if(b.dataset.sure)put(d.del,null);else{b.dataset.sure=1;b.textContent='Confirmer ?'}}
 });
-vue.addEventListener('change',e=>{const d=e.target.dataset.sem;if(d!=null){const w=[...semaine()];w[d]=e.target.value;put('reglages',{...docs.reglages,type:'reglages',jours:w})}});
+vue.addEventListener('change',e=>{const d=e.target.dataset.sem;if(d!=null){const w=[...semaine()];w[d]=e.target.value;put('reglages',{...docs.reglages,type:'reglages',sem:w})}});
 vue.addEventListener('submit',async e=>{
  e.preventDefault();const ok=k=>k>=30&&k<=300;
  if(e.target.id==='fPoids'){const k=num($('#kg').value);if(!ok(k))return toast('Entre un poids en kg, par exemple 93,5');document.activeElement.blur();if(await put('poids-'+ymd(),{type:'poids',kg:k,date:ymd()})){ui.kg='';render();toast('Poids noté')}}
@@ -189,8 +196,8 @@ function conseil(e){
 // Fiche d'un exercice : dessin, explication, charge.
 const dlg=$('#fiche');
 function detail(k){
- const e=EXOS[k],kg=charge({...e,k}),l=lastOf(k)?.sets.at(-1)?.kg;
- dlg.innerHTML=`<div class="fg">${fig(e.pose,{label:e.n})}</div><h2>${esc(e.n)}</h2><p class="mach">${esc(e.m)}</p><p>${esc(e.how)}</p>${e.kg?`<div class="pas"><span>${e.less?'Aide (kg)':'Charge (kg)'}</span><button data-kg="-${e.pas}" aria-label="Moins">−</button><input id="kgv" inputmode="decimal" value="${kg!=null?fr(kg):''}" placeholder="0" aria-label="Charge en kg"><button data-kg="${e.pas}" aria-label="Plus">+</button></div>${l!=null?`<p class="dim sm">Dernière charge notée : ${fr(l)}${unite(e)}</p>`:''}`:''}<button class="go wide" data-ferme="1">OK</button>`;
+ const e=Object.keys(PLANS).flatMap(build).find(e=>e.k===k),kg=charge(e),l=lastOf(k)?.sets.at(-1)?.kg;
+ dlg.innerHTML=`<div class="fg">${fig(e.pose,{label:e.n})}</div><h2>${esc(e.n)}</h2><p class="mach">${dose(e.d)}</p>${e.kg?`<div class="pas"><span>${e.less?'Aide (kg)':'Charge (kg)'}</span><button data-kg="-${e.pas}" aria-label="Moins">−</button><input id="kgv" inputmode="decimal" value="${kg!=null?fr(kg):''}" placeholder="0" aria-label="Charge en kg"><button data-kg="${e.pas}" aria-label="Plus">+</button></div>${l!=null?`<p class="dim sm">Dernière charge notée : ${fr(l)}${unite(e)}</p>`:''}`:''}<p>${esc(e.how)}</p>${e.voir?`<p class="voir"><b>${e.m||/câble|siège|banc/i.test(e.voir)?'La machine':'Le matériel'}</b><br>${esc(e.voir)}${e.m?`<br><span class="dim">Écrit dessus : ${esc(e.m)}</span>`:''}</p>`:''}${musc(e.mu,e.ti)}<button class="go wide" data-ferme="1">OK</button>`;
  dlg.dataset.k=k;dlg.showModal();dlg.querySelector('[data-ferme]').focus();
 }
 dlg.addEventListener('click',ev=>{
@@ -264,8 +271,8 @@ function showS(){
  sea.className=repos||p.t==='cote'?'repos':'';
  sea.innerHTML=`<div class="lect${(p.t==='reps'&&v.kg)||(repos&&e.kg)?' serre':''}">${bar}<div class="fg">${v.pose?fig(v.pose,{label:v.n}):''}</div><h1>${esc(v.n)}</h1>${v.m?`<p class="mach">${esc(v.m)}</p>`:''}<p class="ser">Série ${k+1} sur ${v.sets.length}${st.kg&&v.kg?', '+esc(st.kg)+' kg'+(v.less?' d’aide':''):''}</p>
  <p class="tit" role="status">${titre}</p><div class="gros" id="gros">${gros}</div>${p.dur?'<div class="jauge"><i id="jauge"></i></div>':''}
- ${p.t==='reps'&&v.kg?pas('kg',st.kg,v.less?'Aide (kg)':'Charge (kg)',v.pas||2.5):''}${repos&&!chrono(e)?pas('r',fini.r,'Réps faites',1)+(e.kg?pas('kg',fini.kg,e.less?'Aide (kg)':'Charge (kg)',e.pas||2.5):''):''}
- ${p.t==='work'||p.t==='cote'||(repos&&!nx)?'':`<p class="how">${esc(v.how)}</p>${l&&v.kg?`<p class="sm dim c">La dernière fois : ${l.sets.map(s=>(s.kg!=null?fr(s.kg)+' kg × ':'')+fr(s.r||0)).join(', ')}</p>`:''}`}
+ ${p.t==='reps'&&v.kg?pas('kg',st.kg,v.less?'Aide (kg)':'Charge (kg)',v.pas||2.5):''}${repos&&!chrono(e)?pas('r',fini.r,'Répétitions faites',1)+(e.kg?pas('kg',fini.kg,e.less?'Aide (kg)':'Charge (kg)',e.pas||2.5):''):''}
+ ${p.t==='work'||p.t==='cote'||(repos&&!nx)?'':`<p class="how">${esc(v.how)}</p>${v.mu?`<p class="sm cu">${v.ti} : ${nomsMu(v.mu).toLowerCase()}</p>`:''}${l&&v.kg?`<p class="sm dim c">La dernière fois : ${l.sets.map(s=>(s.kg!=null?fr(s.kg)+' kg × ':'')+fr(s.r||0)).join(', ')}</p>`:''}`}
  <div class="foot">${p.t==='pret'?'<button class="go wide geant" data-a="lancer">Commencer</button>':p.t==='reps'?'<button class="go wide geant" data-a="serie">Série finie</button>':`<div class="row"><button class="${p.end?'':'go'}" data-a="pause">${p.end?'Pause':'Reprendre'}</button><button class="${p.end&&repos?'go':''}" data-a="passer">Passer</button></div>`}</div></div>`;
  affiche();
 }
