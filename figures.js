@@ -76,6 +76,12 @@ pousseassis:{t:96,h:92,a:[-14,4],l:[-2,-88],p:['siege','dossier','poignee','floo
 rowpoulie:{t:92,a:[222,6],l:[8,-14,70],p:['siege','cableav','floor']},
 assistee:{f:1,t:90,a:[-5,86],b:[185,94],l:[-88,-92],m:[-92,-88],p:['bar','plateforme','up']},
 montestep:{t:84,a:[-85,-80],l:[-28,-96],m:[-92,-94],p:['marche','floor']},
+epauleassis:{t:95,h:92,a:[66,88],l:[-2,-88],p:['siege','dossier','floor','up']},
+laterales:{f:1,t:90,a:[-4,-4],b:[184,184],l:[-87,-90],m:[-93,-90],p:['db2','floor','up']},
+curl:{t:90,a:[-86,48],l:[-88,-92],p:['db','floor']},
+corde:{t:80,a:[-84,-42],l:[-84,-96],p:['cable','floor']},
+pullover:{t:98,h:95,a:[70,100],l:[-2,-88],p:['siege','dossier','floor','down']},
+crunch:{t:[80,48],h:30,a:[-10,95],l:[0,-88],p:['siege','floor']},
 rowhaltere:{t:22,a:[165,-90],l:[-75,-105],p:['db','floor']}
 };
 let figN=0;
@@ -111,6 +117,7 @@ function fig(name,o={}){
  if(P.includes('strap'))back+=ln([h1,l[2]],3,'#8a7a70');
  if(P.includes('band'))back+=ln([[0,h1[1]],[l[2][0]-2,l[2][1]+4],[m[2][0]+2,m[2][1]+4],[0,h1[1]]],3,'#8a7a70');
  if(P.includes('db'))front+=ln([[h1[0]-9,h1[1]+2],[h1[0]+9,h1[1]+2]],9,'#6b5a50');
+ if(P.includes('db2'))for(const h of[h1,h2])front+=ln([[h[0],h[1]-8],[h[0],h[1]+8]],9,'#6b5a50');
  if(P.includes('rail'))back+=`<circle cx="${h1[0]}" cy="${h1[1]-4}" r="6" fill="#8a7a70"/>`;
  // cadrage
  const W=Math.max(o.min||150,x1-x0),HH=Math.max(o.min||150,y1-y0+8),cx=(x0+x1)/2,isBar=P.includes('bar');
