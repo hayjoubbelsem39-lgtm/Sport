@@ -69,9 +69,11 @@ const duJour=k=>seances().find(s=>s.plan===k&&s.date===ymd());
 // Charge affichée : celle réglée à la main, sinon la dernière notée, sinon le point de départ.
 const charge=e=>docs.charges?.v?.[e.k]??lastOf(e.k)?.sets.at(-1)?.kg??num(e.init);
 const unite=e=>e.less?' kg d’aide':' kg';
+const photo=e=>docs['photo-'+(e.ph||e.k)]?.img;
+const vignette=e=>photo(e)&&!e.ph?`<img class="vig" src="${esc(photo(e))}" alt="">`:fig(e.pose,{label:''});
 function liste(k){
  const L=build(k),f=new Set((duJour(k)?.items||[]).map(x=>x.k)),n=L.filter(e=>f.has(e.k)).length;
- return `<p class="cu compte" role="status">${n===L.length?'Séance finie, bravo !':n?n+' sur '+L.length:'Touche un exercice quand il est fait'}</p><ul class="faire">${L.map(e=>{const kg=charge(e),c=conseil(e);return `<li class="${f.has(e.k)?'ok':''}">${coche(f.has(e.k),`id="x-${e.k}" data-fait="${e.k}" data-plan="${k}"`,esc(e.n),`${dose(e.d).replace(' répétitions','')}, ${nomsMu(e.mu).toLowerCase()}`+(c!=null?`<br><span class="cu">Essaie ${fr(c)} kg</span>`:''),fig(e.pose,{label:''}))}<button class="kg" id="d-${e.k}" data-detail="${e.k}" aria-label="${e.kg?'Charge et explication':'Explication'} : ${esc(e.n)}">${e.kg?(kg!=null?fr(kg)+' kg':'+ kg'):'Voir'}</button></li>`}).join('')}</ul>`;
+ return `<p class="cu compte" role="status">${n===L.length?'Séance finie, bravo !':n?n+' sur '+L.length:'Touche un exercice quand il est fait'}</p><ul class="faire">${L.map(e=>{const kg=charge(e),c=conseil(e);return `<li class="${f.has(e.k)?'ok':''}">${coche(f.has(e.k),`id="x-${e.k}" data-fait="${e.k}" data-plan="${k}"`,esc(e.n),`${photo(e)&&!e.ph?'':esc(e.ou)+'<br>'}${dose(e.d).replace(' répétitions','')}, ${nomsMu(e.mu).toLowerCase()}`+(c!=null?`<br><span class="cu">Essaie ${fr(c)} kg</span>`:''),vignette(e))}<button class="kg" id="d-${e.k}" data-detail="${e.k}" aria-label="${e.kg?'Charge et explication':'Explication'} : ${esc(e.n)}">${e.kg?(kg!=null?fr(kg)+' kg':'+ kg'):'Voir'}</button></li>`}).join('')}</ul>`;
 }
 // Un bloc à faire à la maison : ses exercices, puis le bouton. Toucher un exercice ouvre son explication.
 function bloc(k,titre,fait,detaille){
@@ -85,7 +87,7 @@ function vJour(){
  +(g==='C'?bloc('C','Barre de traction',duJour('C')?'Barre faite, bravo !':'',1):'')+bloc(S.k,salle?'Ce soir, souplesse':'Souplesse',S.fait?'Souplesse faite, bravo !':'',!salle)
  +`<div class="marche">${coche(m,'id="marche" data-marche="1"','Marche','Le matin, à ton rythme')}</div>${!salle&&d<8?`<p class="dim sm c">Prochaine séance à la salle : ${d===1?'demain':JOURS[add(t,d).getDay()]}</p>`:''}`;
 }
-const vPlus=()=>`<h1>Plus</h1><p class="dim">Tout ce qui est ici est facultatif.</p><ul class="lst menu">${li('a href="#progres"','Mon poids et mes progrès','Pesées, records, séances passées')}${li('a href="#competences"','Mes figures','Traction, équerre, grand écart, étape par étape')}${li('button data-go="C"','Barre de traction',build('C').map(e=>e.n).join(', '))}${['A','B'].map(k=>li(`a href="#salle-${k}"`,'Salle : '+PLANS[k].n.toLowerCase(),'Pour la faire un autre jour')).join('')}${li('a href="#semaine"','Mes jours','Choisir les jours de salle et de barre')}</ul>`;
+const vPlus=()=>`<h1>Plus</h1><p class="dim">Tout ce qui est ici est facultatif.</p><ul class="lst menu">${all('photo').length?'':li('button data-imp="1"','Ajouter les photos de mes machines','Choisis le fichier cuivre-photos')}${li('a href="#progres"','Mon poids et mes progrès','Pesées, records, séances passées')}${li('a href="#competences"','Mes figures','Traction, équerre, grand écart, étape par étape')}${li('button data-go="C"','Barre de traction',build('C').map(e=>e.n).join(', '))}${['A','B'].map(k=>li(`a href="#salle-${k}"`,'Salle : '+PLANS[k].n.toLowerCase(),'Pour la faire un autre jour')).join('')}${li('a href="#semaine"','Mes jours','Choisir les jours de salle et de barre')}</ul>`;
 const vSemaine=()=>`<h1>Mes jours</h1><p class="dim">La souplesse reste tous les soirs.</p>${[1,2,3,4,5,6,0].map(d=>`<label class="sel"><b>${cap(JOURS[d])}</b><select id="sem-${d}" data-sem="${d}">${['','A','B','C'].map(k=>`<option value="${k}" ${semaine()[d]===k?'selected':''}>${k?(PLANS[k].home?'':'Salle : ')+PLANS[k].n.replace(/^D/,PLANS[k].home?'D':'d'):'Souplesse seulement'}</option>`).join('')}</select></label>`).join('')}`;
 function vComp(){
  const c=ui.cat||'cali',L=path(c),a=active(c);
@@ -156,7 +158,7 @@ vue.addEventListener('click',e=>{
  else if(d.pas!=null){ui.fig=location.hash.slice(3);ui.pas=+d.pas;render()}
  else if(d.ok){const i=skill(location.hash.slice(3)).steps.findIndex(x=>x.id===d.ok);ui.fig=location.hash.slice(3);ui.pas=i;acquis(d.ok)}
  else if(d.exp){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({cuivre:1,docs})],{type:'application/json'}));a.download='cuivre-'+ymd()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('Copie dans tes téléchargements')}
- else if(d.imp){const f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.onchange=async()=>{try{const j=JSON.parse(await f.files[0].text());if(j.cuivre!==1||!j.docs||typeof j.docs!=='object')throw 0;const m={...docs,...j.docs};localStorage.setItem('cuivre-docs',JSON.stringify(m));docs=m;render();toast('Copie reprise')}catch{toast('Ce fichier n’est pas une copie de Cuivre')}};f.click()}
+ else if(d.imp){const f=document.createElement('input');f.type='file';f.onchange=async()=>{try{const j=JSON.parse(await f.files[0].text());if(j.cuivre!==1||!j.docs||typeof j.docs!=='object')throw 0;const m={...docs,...j.docs};localStorage.setItem('cuivre-docs',JSON.stringify(m));docs=m;render();toast(Object.keys(j.docs).every(k=>k.startsWith('photo-'))?'Photos ajoutées':'Copie reprise')}catch{toast('Ce fichier n’est pas une copie de Cuivre')}};f.click()}
  else if(d.del){if(b.dataset.sure)put(d.del,null);else{b.dataset.sure=1;b.textContent='Confirmer ?'}}
 });
 vue.addEventListener('change',e=>{const d=e.target.dataset.sem;if(d!=null){const w=[...semaine()];w[d]=e.target.value;put('reglages',{...docs.reglages,type:'reglages',sem:w})}});
@@ -197,13 +199,18 @@ function conseil(e){
 const dlg=$('#fiche');
 function detail(k){
  const e=Object.keys(PLANS).flatMap(build).find(e=>e.k===k),kg=charge(e),l=lastOf(k)?.sets.at(-1)?.kg;
- dlg.innerHTML=`<div class="fg">${fig(e.pose,{label:e.n})}</div><h2>${esc(e.n)}</h2><p class="mach">${dose(e.d)}</p>${e.kg?`<div class="pas"><span>${e.less?'Aide (kg)':'Charge (kg)'}</span><button data-kg="-${e.pas}" aria-label="Moins">−</button><input id="kgv" inputmode="decimal" value="${kg!=null?fr(kg):''}" placeholder="0" aria-label="Charge en kg"><button data-kg="${e.pas}" aria-label="Plus">+</button></div>${l!=null?`<p class="dim sm">Dernière charge notée : ${fr(l)}${unite(e)}</p>`:''}`:''}<p>${esc(e.how)}</p>${e.voir?`<p class="voir"><b>${e.m||/câble|siège|banc/i.test(e.voir)?'La machine':'Le matériel'}</b><br>${esc(e.voir)}${e.m?`<br><span class="dim">Écrit dessus : ${esc(e.m)}</span>`:''}</p>`:''}${musc(e.mu,e.ti)}<button class="go wide" data-ferme="1">OK</button>`;
+ dlg.innerHTML=`${photo(e)?`<img class="photo" src="${esc(photo(e))}" alt="La machine dans ta salle">`:e.de?'':`<div class="fg">${fig(e.pose,{label:e.n})}</div>`}<h2>${esc(e.n)}</h2><p class="mach">${dose(e.d)}</p>${e.kg?`<div class="pas"><span>${e.less?'Aide (kg)':'Charge (kg)'}</span><button data-kg="-${e.pas}" aria-label="Moins">−</button><input id="kgv" inputmode="decimal" value="${kg!=null?fr(kg):''}" placeholder="0" aria-label="Charge en kg"><button data-kg="${e.pas}" aria-label="Plus">+</button></div>${l!=null?`<p class="dim sm">Dernière charge notée : ${fr(l)}${unite(e)}</p>`:''}`:''}${e.de?`<div class="mvt">${e.de.split(' ').map((p,i)=>`<div>${fig(p,{label:i?'Arrivée':'Départ'})}<span>${i?'Arrivée':'Départ'}</span></div>`).join('')}</div>`:''}<p>${esc(e.how)}</p>${e.voir?`<p class="voir"><b>${e.m||/câble|siège|banc/i.test(e.voir)?'La machine':'Le matériel'}</b><br>${esc(e.voir)}${e.m?`<br><span class="dim">Écrit dessus : ${esc(e.m)}</span>`:''}</p>`:''}${musc(e.mu,e.ti)}${EXOS[k]?.voir&&k!=='planche'?`<button class="txt" data-photo="${e.ph||k}">${photo(e)?'Changer la photo':'Ajouter ma photo de la machine'}</button>`:''}<button class="go wide" data-ferme="1">OK</button>`;
  dlg.dataset.k=k;dlg.showModal();dlg.querySelector('[data-ferme]').focus();
 }
 dlg.addEventListener('click',ev=>{
  if(ev.target===dlg)return dlg.close();const d=ev.target.closest('button')?.dataset;if(!d)return;
- if(d.kg){const i=$('#kgv');i.value=fr(Math.max(0,(num(i.value)||0)+ +d.kg))}else dlg.close();
+ if(d.photo)prendre(d.photo);else if(d.kg){const i=$('#kgv');i.value=fr(Math.max(0,(num(i.value)||0)+ +d.kg))}else dlg.close();
 });
+// Photo d'une machine : réduite puis gardée sur ce téléphone seulement.
+function prendre(id){
+ const f=document.createElement('input');f.type='file';f.accept='image/*';
+ f.onchange=async()=>{try{const b=await createImageBitmap(f.files[0]),r=Math.min(1,520/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*r;c.height=b.height*r;c.getContext('2d').drawImage(b,0,0,c.width,c.height);dlg.close();if(await put('photo-'+id,{type:'photo',img:c.toDataURL('image/jpeg',.72)}))toast('Photo ajoutée')}catch{toast('Impossible de lire cette photo')}};f.click();
+}
 dlg.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='kgv'){ev.preventDefault();dlg.close()}});
 // À la fermeture, la charge est gardée, y compris pour l'exercice déjà coché aujourd'hui.
 dlg.addEventListener('close',async()=>{
