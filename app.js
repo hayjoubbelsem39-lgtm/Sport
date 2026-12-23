@@ -75,23 +75,26 @@ const mins=L=>Math.round(L.reduce((t,e)=>{const[s,r,u]=e.d,w=u==='min'?r*60:/^s/
 const homeDay=()=>docs.reglages?.jourMaison??0,pday=k=>k==='C'?homeDay():PLANS[k].day;
 const seances=()=>all('seance').sort((a,b)=>b.t-a.t);
 const monday=(d=new Date())=>add(d,-((d.getDay()+6)%7));
-function next(){const done=new Set(seances().map(s=>s.date)),t=new Date();for(let i=0;i<14;i++){const d=add(t,i),k=['A','B','C'].find(k=>pday(k)===d.getDay());if(k&&!done.has(ymd(d)))return{k,d,i}}return{k:'A',d:t,i:0}}
+function next(K=['A','B','C']){const done=new Set(seances().map(s=>s.date)),t=new Date();for(let i=0;i<14;i++){const d=add(t,i),k=K.find(k=>pday(k)===d.getDay());if(k&&!done.has(ymd(d)))return{k,d,i}}return{k:K[0],d:t,i:0}}
+const lieuDuJour=()=>next().k==='C'?'maison':'salle';
 const poids=()=>all('poids').sort((a,b)=>a.date<b.date?-1:1);
 const rungs=s=>`<div class="rungs" aria-hidden="true">${s.steps.map(x=>`<i class="${got(x.id)?'ok':x===nowStep(s)?'now':''}"></i>`).join('')}</div>`;
 
 // ---- Vues
 const bilan=F=>`<div><p>Ton dos aujourd’hui</p><div class="pick p0">${['Bien','Raide','Bloqué'].map((t,i)=>`<button id="d-${i}" data-dos="${i}" aria-pressed="${F.dos===i}">${t}</button>`).join('')}</div><p>Ton coude</p><div class="pick p0 two">${['Bien','Sensible'].map((t,i)=>`<button id="e-${i}" data-coude="${i}" aria-pressed="${F.coude===i}">${t}</button>`).join('')}</div>${F.dos===2?'<p class="sm">Ne fais que ce qui ne réveille pas la douleur. Appelle le 15 ou le 112 si tu as une perte de force dans une jambe, un engourdissement entre les jambes ou du mal à uriner. Consulte vite en cas de fièvre ou après une chute.</p>':F.dos?'<p class="sm dim">Séance allégée : pas de charge pour les jambes, et des étirements doux.</p>':''}${F.coude&&F.dos!==2?'<p class="sm dim">Coude ménagé : suspension avec appui, pas de tirage lourd ni de poussée.</p>':''}</div>`;
 const etapes=s=>`${nOk(s)} sur ${s.steps.length} étapes`;
-function vJour(){
- const s=active('cali'),x=nowStep(s),n=next(),w0=monday(),W=poids().at(-1),r=docs.reglages||{},rd=all('routine').some(r=>r.date===ymd());
- const when=n.i===0?'Aujourd’hui':n.i===1?'Demain':cap(fd(n.d,{weekday:'long',day:'numeric',month:'long'})),but=r.cap&&W?.kg>r.cap?r.cap:r.objectif;
- return `<a class="hero" href="#f-${s.id}">${fig(x.pose,{label:x.n,min:175})}<span class="dim">Ta figure en cours</span><h1>${esc(s.n)}</h1><span>${fini(s)?'Maîtrisée':'Étape '+(s.steps.indexOf(x)+1)+' : '+esc(x.n.toLowerCase())}</span>${rungs(s)}</a>
- ${cur?`<button class="go wide" id="go" data-rep="1">Reprendre la séance en cours</button>`:`<button class="go wide" id="go" data-pre="${n.k}">Commencer ma séance</button><p class="dim sm c">Prévue : ${when.toLowerCase()}, ${PLANS[n.k].h}</p>`}
- <ul class="lst menu">
- ${cur?'':`<li><button id="rdos" data-go="R" data-h="1"><span><b>Réveil du dos</b><br><span class="dim sm">${rd?'Fait aujourd’hui':'Le matin, avant de porter du lourd'}</span></span></button></li>`}
- <li><a href="#progres"><span><b>${W?fr(W.kg)+' kg':'Noter mon poids'}</b><br><span class="dim sm">${W&&but?(W.kg>but?`Encore ${fr(W.kg-but)} kg jusqu’à ${fr(but)} kg`:'Objectif atteint'):'Suivi du poids'}</span></span></a></li>
- <li><a href="#salle"><span><b>Mon matériel</b><br><span class="dim sm">${gear(0).length?gear(0).length+' cochés à la salle':'Coche les machines de ta salle'}</span></span></a></li></ul>
- <h2>Ma semaine</h2><ul class="lst menu">${['A','B','C'].map(k=>{const d=add(w0,(pday(k)+6)%7),ok=seances().some(s=>s.plan===k&&s.date>=ymd(w0)),t=`<span><b>${PLANS[k].n}</b><br><span class="dim sm">${cap(fd(d,{weekday:'long',day:'numeric'}))}, ${PLANS[k].h}</span></span>`;return `<li>${ok||cur?`<div>${t}${ok?'<span class="cu">Faite</span>':''}</div>`:`<button id="w-${k}" data-pre="${k}">${t}</button>`}</li>`}).join('')}</ul>`;
+function vLieu(m){
+ const s=active(m?'souplesse':'cali'),x=nowStep(s),n=next(m?['C']:['A','B']),w0=monday(),t=active('cali'),nb=gear(m).length,rd=all('routine').some(r=>r.date===ymd());
+ const when=n.i===0?'aujourd’hui':n.i===1?'demain':fd(n.d,{weekday:'long',day:'numeric',month:'long'});
+ const li=(id,a,h,p)=>`<li><${a} id="${id}">${h.startsWith('<')?h:`<span><b>${h}</b><br><span class="dim sm">${p}</span></span>`}</${a.split(' ')[0]}></li>`;
+ const seance=(k,p)=>{const ok=seances().some(s=>s.plan===k&&s.date>=ymd(w0));return ok||cur?`<li><div><span><b>${PLANS[k].n}</b><br><span class="dim sm">${p}</span></span>${ok?'<span class="cu">Faite</span>':''}</div></li>`:li('w-'+k,`button data-pre="${k}" data-h="${m}"`,PLANS[k].n,p)};
+ const jour=k=>cap(fd(add(w0,(pday(k)+6)%7),{weekday:'long',day:'numeric'}))+(m?'':', '+PLANS[k].h);
+ return `<h1 class="lieu">${m?'À la maison':'À la salle'}</h1><a class="hero" href="#f-${s.id}">${fig(x.pose,{label:x.n,min:175})}<span class="dim">${m?'Ta souplesse en cours':'Ta figure en cours'}</span><h2>${esc(s.n)}</h2><span>${fini(s)?'Maîtrisée':'Étape '+(s.steps.indexOf(x)+1)+' : '+esc(x.n.toLowerCase())}</span>${rungs(s)}</a>
+ ${cur?`<button class="go wide" id="go" data-rep="1">Reprendre la séance en cours</button><p class="dim sm c">${esc(cur.n||PLANS[cur.plan].n)}, ${cur.home?'à la maison':'à la salle'}</p>`:`<button class="go wide" id="go" data-pre="${n.k}" data-h="${m}">Commencer ma séance</button><p class="dim sm c">${PLANS[n.k].n}, prévue ${when}${m?'':', '+PLANS[n.k].h}</p>`}
+ ${m?`<ul class="lst menu">${cur?'':li('rdos','button data-go="R" data-h="1"','Réveil du dos',rd?'Fait aujourd’hui':'Le matin, avant de porter du lourd')}${li('barre',`a href="#f-${t.id}"`,'Ma figure à la barre',esc(t.n)+', '+esc(nowStep(t).n.toLowerCase()))}</ul>`:''}
+ <h2>Séances ${m?'maison':'de la semaine'}</h2><ul class="lst menu">${m?seance('C',jour('C')):seance('A',jour('A'))+seance('B',jour('B'))}</ul>
+ ${m?`<h2>Si tu ne peux pas aller à la salle</h2><ul class="lst menu">${seance('A','Version maison')+seance('B','Version maison')}</ul>`:''}
+ <h2>Matériel</h2><ul class="lst menu">${li('mat',`a href="#materiel-${m?'maison':'salle'}"`,m?'Ce que j’ai chez moi':'Les machines de ma salle',nb?nb+(nb>1?' éléments cochés':' élément coché'):m?'Rien de coché':'Coche ce que tu vois sur place')}</ul>`;
 }
 function vComp(){
  const c=ui.cat||'cali',L=path(c),a=active(c);
@@ -124,10 +127,11 @@ function vProg(){
  <h2>Dos et coude</h2><ul class="lst">${[['Dos bloqué',x=>x.dos===2],['Dos raide',x=>x.dos===1],['Coude sensible',x=>x.coude===1]].map(([t,q])=>`<li><span>${t}</span><b class="num">${all('forme').filter(x=>x.date>=ymd(add(new Date(),-29))&&q(x)).length} j</b></li>`).join('')}</ul><p class="sm dim">Jours notés à l’accueil, sur les 30 derniers jours.</p>
  <h2>Étapes maîtrisées</h2><ul class="lst">${CATS.map(c=>{const L=path(c.id);return `<li><span>${c.n}</span><b class="num">${L.reduce((n,s)=>n+nOk(s),0)} sur ${L.reduce((n,s)=>n+s.steps.length,0)} étapes</b></li>`}).join('')}</ul></section></div>
  <h2>Records</h2>${R.length?`<ul class="lst">${R.map(x=>`<li><span>${esc(x.n)}${x.first!==x.best?`<br><span class="dim sm">Départ : ${fr(x.first)} ${esc(x.u)}</span>`:''}</span><b class="cu num">${fr(x.best)} ${esc(x.u)}</b></li>`).join('')}</ul>`:'<p class="dim">Tes meilleures charges et tes meilleurs temps apparaîtront après ta première séance.</p>'}
- ${S.length?`<h2>Séances</h2><ul class="lst">${S.map(s=>`<li><span><b>${esc(s.n)}</b><br><span class="dim sm">${fd(day(s.date),{weekday:'long',day:'numeric',month:'long'})}, ${esc(s.min)} min${s.feel?', '+esc(s.feel.toLowerCase()):''}</span>${s.note?`<br><span class="sm">${esc(s.note)}</span>`:''}</span><button class="txt" data-del="${esc(s.id)}">Supprimer</button></li>`).join('')}</ul>`:''}${SAUVE}`;
+ ${S.length?`<h2>Séances</h2><ul class="lst">${S.map(s=>`<li><span><b>${esc(s.n)}</b><br><span class="dim sm">${fd(day(s.date),{weekday:'long',day:'numeric',month:'long'})}, ${s.home?'maison':'salle'}, ${esc(s.min)} min${s.feel?', '+esc(s.feel.toLowerCase()):''}</span>${s.note?`<br><span class="sm">${esc(s.note)}</span>`:''}</span><button class="txt" data-del="${esc(s.id)}">Supprimer</button></li>`).join('')}</ul>`:''}${SAUVE}`;
 }
-const vSalle=()=>{const h=ui.eq||0,g=gear(h);return `<h1>Matériel</h1><p class="dim">Coche ce qui est disponible. Les exercices de tes séances s’adaptent tout de suite.</p><div class="seg" style="margin:18px 0"><button id="eqS" data-eq="0" aria-pressed="${!h}">Ma salle</button><button id="eqM" data-eq="1" aria-pressed="${!!h}">Chez moi</button></div>${EQUIP.map(([n,L])=>`<h2 style="margin-top:26px">${n}</h2><div class="eq">${L.map(([k,t])=>`<button id="q-${k}" data-tool="${k}" aria-pressed="${g.includes(k)}">${t}</button>`).join('')}</div>`).join('')}
-<h2>Jour de la séance maison</h2><div class="eq">${[1,2,4,6,0].map(d=>`<button id="j-${d}" data-jour="${d}" aria-pressed="${homeDay()===d}">${['Dimanche','Lundi','Mardi','','Jeudi','','Samedi'][d]}</button>`).join('')}</div>`};
+const matH=()=>location.hash==='#materiel-maison'?1:0;
+const vMat=()=>{const h=matH(),g=gear(h);return `<h1>${h?'Mon matériel à la maison':'Les machines de ma salle'}</h1><p class="dim">Coche ce qui est disponible. Tes séances ${h?'à la maison':'à la salle'} s’adaptent tout de suite.</p>${EQUIP.map(([n,L])=>`<h2 style="margin-top:26px">${n}</h2><div class="eq">${L.map(([k,t])=>`<button id="q-${k}" data-tool="${k}" aria-pressed="${g.includes(k)}">${t}</button>`).join('')}</div>`).join('')}
+${h?`<h2>Jour de la séance maison</h2><div class="eq">${[1,2,4,6,0].map(d=>`<button id="j-${d}" data-jour="${d}" aria-pressed="${homeDay()===d}">${['Dimanche','Lundi','Mardi','','Jeudi','','Samedi'][d]}</button>`).join('')}</div>`:''}`};
 function courbe(){
  const el=$('#courbe');if(!el)return;const W=poids(),r=docs.reglages||{};if(!W.length){el.style.display='none';return}
  const w=el.clientWidth,h=230,g=r.objectif,ks=W.map(p=>p.kg).concat(g||[]),lo=Math.min(...ks)-1,hi=Math.max(...ks)+1,t0=+day(W[0].date),t1=Math.max(+day(W.at(-1).date),t0+28*864e5);
@@ -139,16 +143,17 @@ let avant=null,ici=location.hash;
 function render(){
  if(vue.contains(document.activeElement)&&document.activeElement.tagName==='INPUT'){dirty=true;return}
  dirty=false;const h=location.hash.slice(1),s=/^[fc]-/.test(h)&&skill(h.slice(2)),fid=vue.contains(document.activeElement)?document.activeElement.id:'',open=$('details')?.open&&$('details').id;
- if(h==='seance'){if(cur||ui.pre)return showS();history.replaceState(null,'','#aujourdhui');ici=location.hash}
+ if(h==='seance'){if(cur||ui.pre)return showS();history.replaceState(null,'','#'+lieuDuJour());return render()}
+ const lieu=h==='maison'||h==='salle'?h:/^materiel-/.test(h)?h.slice(9):lieuDuJour(),mat=/^materiel-(salle|maison)$/.test(h);ici=location.hash;
  if(!sea.hidden){sea.hidden=true;document.body.style.overflow=''}
- vue.innerHTML=s?vSkill(s):h==='competences'?vComp():h==='progres'?vProg():h==='salle'?vSalle():vJour();
- const tab=s?'competences':['competences','progres'].includes(h)?h:'aujourdhui';
+ vue.innerHTML=s?vSkill(s):h==='competences'?vComp():h==='progres'?vProg():mat?vMat():vLieu(lieu==='maison'?1:0);
+ const tab=s?'competences':['competences','progres'].includes(h)?h:lieu;
  document.querySelectorAll('nav a').forEach(a=>a.hash.slice(1)===tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
- $('#retour').hidden=!(s||h==='salle');
+ $('#retour').hidden=!(s||mat);
  if(open&&$('details')?.id===open)$('details').open=true;if(fid)document.getElementById(fid)?.focus({preventScroll:true});courbe();
 }
 // Retour : revient à l'écran précédent, ou à l'écran parent si l'appli s'est ouverte ici.
-const retour=()=>{if(avant!=null)history.back();else{location.replace(/^#[fc]-/.test(location.hash)?'#competences':'#aujourdhui')}};
+const retour=()=>{if(avant!=null)history.back();else{location.replace(/^#[fc]-/.test(location.hash)?'#competences':'#'+location.hash.slice(10))}};
 $('#retour').innerHTML=FL(1);$('#retour').addEventListener('click',retour);
 addEventListener('hashchange',()=>{avant=ici;ici=location.hash;document.activeElement?.blur();ui.fig=null;const s=/^#[fc]-/.test(ici)&&skill(ici.slice(3));if(s)ui.cat=s.cat;render();if(ici!=='#competences')scrollTo(0,0)});
 let tx=null;vue.addEventListener('touchstart',e=>{tx=e.target.closest('#stage')?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
@@ -160,16 +165,15 @@ const acquis=async(id,f)=>{const was=got(id);if(await put('acquis-'+id,was?null:
 vue.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.go)ouvrir(d.go,+d.h);
- else if(d.pre){ui.pre=d.pre;ui.home=0;location.hash='seance'}
+ else if(d.pre){ui.pre=d.pre;ui.home=+d.h;location.hash='seance'}
  else if(d.rep)location.hash='seance';
  else if(d.cat){ui.cat=d.cat;render()}
  else if(d.pas!=null){ui.fig=location.hash.slice(3);ui.pas=+d.pas;render()}
  else if(d.ok){const i=skill(location.hash.slice(3)).steps.findIndex(x=>x.id===d.ok);ui.fig=location.hash.slice(3);ui.pas=i;acquis(d.ok)}
  else if(d.exp){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({cuivre:1,docs})],{type:'application/json'}));a.download='cuivre-'+ymd()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('Copie dans tes téléchargements')}
  else if(d.imp){const f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.onchange=async()=>{try{const j=JSON.parse(await f.files[0].text());if(j.cuivre!==1||!j.docs||typeof j.docs!=='object')throw 0;const m={...docs,...j.docs};localStorage.setItem('cuivre-docs',JSON.stringify(m));docs=m;render();toast('Copie reprise')}catch{toast('Ce fichier n’est pas une copie de Cuivre')}};f.click()}
- else if(d.eq){ui.eq=+d.eq;render()}
  else if(d.jour)put('reglages',{...docs.reglages,type:'reglages',jourMaison:+d.jour});
- else if(d.tool){const h=ui.eq||0,g=gear(h);put(h?'materiel-maison':'materiel-salle',{type:'materiel',items:g.includes(d.tool)?g.filter(x=>x!==d.tool):[...g,d.tool]})}
+ else if(d.tool){const h=matH(),g=gear(h);put(h?'materiel-maison':'materiel-salle',{type:'materiel',items:g.includes(d.tool)?g.filter(x=>x!==d.tool):[...g,d.tool]})}
  else if(d.del){if(b.dataset.sure)put(d.del,null);else{b.dataset.sure=1;b.textContent='Confirmer ?'}}
 });
 vue.addEventListener('submit',async e=>{
@@ -194,8 +198,8 @@ function ouvrir(k,h){
 const save=()=>ls.set('cuivre-seance',cur);
 function vPre(){
  const k=ui.pre,h=PLANS[k].home||ui.home,F=forme(),L=build(k,h);
- sea.innerHTML=`<div><div class="top"><button class="ic" data-a="back" aria-label="Retour">${FL(1)}</button><b>Avant de commencer</b><span></span></div><h1>${F.dos===2?'Séance douce':PLANS[k].n}</h1><p class="dim">${L.length} exercices, environ ${mins(L)} min</p>${bilan(F)}
- ${PLANS[k].home?'':`<p>Où t’entraînes-tu ?</p><div class="seg"><button data-home="0" aria-pressed="${!h}">À la salle</button><button data-home="1" aria-pressed="${!!h}">À la maison</button></div>${!h&&!gear(0).length?'<p class="sm dim" style="margin-top:10px"><a class="cu" href="#salle">Coche les machines de ta salle</a> pour les utiliser. En attendant, voici une séance sans machine.</p>':''}`}
+ sea.innerHTML=`<div><div class="top"><button class="ic" data-a="back" aria-label="Retour">${FL(1)}</button><b>${h?'À la maison':'À la salle'}</b><span></span></div><h1>${F.dos===2?'Séance douce':PLANS[k].n}</h1><p class="dim">${L.length} exercices, environ ${mins(L)} min</p>${bilan(F)}
+ ${!h&&!gear(0).length?'<p class="sm dim"><a class="cu" href="#materiel-salle">Coche les machines de ta salle</a> pour les utiliser. En attendant, voici une séance sans machine.</p>':''}
  <details id="exos" ${ui.ex?'open':''}><summary>Voir les exercices</summary><ul class="exo">${L.map(e=>`<li>${e.pose?fig(e.pose,{label:e.n}):''}<div><h3>${esc(e.n)}</h3><p class="cu sm">${dose(e.d)}${pause(e)?'<br>'+pause(e):''}</p><p class="sm dim">${esc(e.how)}</p></div></li>`).join('')}</ul></details>
  <div class="foot"><button class="go wide" id="go2" data-start="${k}" data-h="${h?1:0}">C’est parti</button></div></div>`;
 }
@@ -216,11 +220,11 @@ function showS(){
 function tick(){const t=$('#tm');if(!t)return;if(!timer){t.hidden=true;return}const s=Math.ceil((timer.end-Date.now())/1000);t.hidden=false;t.querySelector('b').textContent=s>0?`${timer.n} ${clock(s)}`:timer.n==='Repos'?'C’est reparti':'Terminé';if(s<=0&&!timer.fin){timer.fin=1;navigator.vibrate?.(300)}if(s<-5){timer=null;t.hidden=true}}
 setInterval(tick,250);
 sea.addEventListener('input',e=>{const d=e.target.dataset;if(d.f)cur.ex[cur.i].sets[d.i][d.f]=e.target.value;if(e.target.id==='note')cur.note=e.target.value;save()});
-const closeS=()=>{ui.toc=0;ui.pre=null;timer=null;if(avant!=null&&avant!=='#seance')history.back();else location.replace('#aujourdhui')};
+const closeS=()=>{const l=(cur?cur.home:ui.home)?'maison':'salle';ui.toc=0;ui.pre=null;timer=null;if(avant!=null&&avant!=='#seance')history.back();else location.replace('#'+l)};
 sea.addEventListener('click',async ev=>{
  const b=ev.target.closest('button');if(!b)return;const d=b.dataset,keep=()=>{const y=sea.scrollTop;showS();sea.scrollTop=y};
  if(!cur){ui.ex=$('#exos')?.open;
-  if(d.a==='back')closeS();else if(d.start)ouvrir(d.start,+d.h);else if(d.home){ui.home=+d.home;keep()}
+  if(d.a==='back')closeS();else if(d.start)ouvrir(d.start,+d.h);
   else if(d.dos||d.coude)put('forme-'+ymd(),{type:'forme',date:ymd(),...{dos:forme().dos,coude:forme().coude},...(d.dos?{dos:+d.dos}:{coude:+d.coude})});return}
  const e=cur.ex[cur.i];
  if(d.set){const s=e.sets[d.set];s.ok=!s.ok;if(s.ok){const n=e.sets[+d.set+1];if(n&&e.kg&&!n.kg)n.kg=s.kg;timer=e.rest?{n:'Repos',end:Date.now()+e.rest*1000}:null}save();keep()}
