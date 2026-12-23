@@ -82,6 +82,7 @@ curl:{t:90,a:[-86,48],l:[-88,-92],p:['db','floor']},
 corde:{t:80,a:[-84,-42],l:[-84,-96],p:['cable','floor']},
 pullover:{t:98,h:95,a:[70,100],l:[-2,-88],p:['siege','dossier','floor','down']},
 crunch:{t:[80,48],h:30,a:[-10,95],l:[0,-88],p:['siege','floor']},
+gobelet:{t:70,a:[-72,62],l:[14,-110],p:['db','floor']},
 rowhaltere:{t:22,a:[165,-90],l:[-75,-105],p:['db','floor']}
 };
 let figN=0;

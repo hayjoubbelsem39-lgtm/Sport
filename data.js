@@ -95,6 +95,7 @@ pullover:{n:'Descendre les coudes',mu:'do/pec tri',voir:"Un siège incliné avec
 epaules:{n:'Pousser vers le haut',mu:'ep/tri tr',voir:"Un siège à grand dossier, avec des poignées à hauteur d'épaules qui montent.",m:'Shoulder Press, n° 16',d:[3,10,'reps'],kg:1,pas:5,pose:'epauleassis',how:"Dos contre le dossier, pousse vers le haut, redescends à hauteur d'oreilles."},
 lateral:{n:'Lever les bras de côté',mu:'ep/tr',voir:"Deux haltères légers, sur le râtelier devant le miroir.",m:'',d:[3,15,'reps'],kg:1,pas:1,pose:'laterales',how:"Monte les bras sur les côtés jusqu'à hauteur d'épaules, sans élan. Élargit les épaules."},
 pecs:{n:'Pousser devant soi',mu:'pec/tri ep',voir:"Un grand dossier droit, avec deux longs bras blancs et une poignée de chaque côté.",m:'Chest Press, n° 29',d:[3,10,'reps'],kg:1,pas:5,pose:'pousseassis',how:"Épaules basses contre le dossier, pousse, reviens lentement."},
+gobelet:{n:'S’accroupir, haltère',mu:'qu fe/is ab',voir:"Un seul haltère, sur le râtelier devant le miroir.",m:'',d:[3,10,'reps'],kg:1,pas:1,pose:'gobelet',how:"Tiens l'haltère à deux mains contre la poitrine. Descends comme pour t'asseoir, talons au sol, dos droit, puis remonte en poussant dans les talons."},
 curl:{n:'Plier les bras, haltères',mu:'bi/av',voir:"Deux haltères, sur le râtelier devant le miroir.",m:'',d:[3,12,'reps'],kg:1,pas:1,pose:'curl',how:"Paumes vers le haut, coudes fixes, descends lentement."},
 marteau:{n:'Plier les bras, marteau',mu:'bi av/',voir:"Deux haltères, sur le râtelier devant le miroir.",m:'',d:[3,12,'reps'],kg:1,pas:1,pose:'curl',how:"Tiens les haltères comme un marteau, pouces en haut, coudes fixes."},
 triceps:{n:'Corde vers le bas',mu:'tri/av',voir:"La machine à câbles où pend une grosse corde noire à deux bouts.",m:'Cross Over Cables',d:[3,12,'reps'],kg:1,pas:5,pose:'corde',how:"Coudes collés au corps, pousse vers le bas et écarte la corde en fin de mouvement."},
@@ -108,7 +109,7 @@ const MU={traction:'do bi/mi av','tr-suspension':'av do/ep','tr-scapula':'do tr/
 // Salle : A et B. Maison : S1 et S2 un soir sur deux, C à la barre, deux jours par semaine. @x = étape en cours de la figure x.
 const PLANS={
 A:{n:'Dos, épaules, bras',h:'17 h à 18 h',pose:'assistee',list:['assist','rowing','epaules','lateral','curl','triceps','abdos']},
-B:{n:'Dos, poitrine, bras',h:'17 h à 18 h',pose:'tirageassis',list:['phaute','pbasse','pullover','pecs','marteau','triceps','planche']},
+B:{n:'Dos, poitrine, jambes',h:'17 h à 18 h',pose:'tirageassis',list:['phaute','pbasse','gobelet','pullover','pecs','marteau','planche']},
 S1:{n:'Souplesse 1',home:1,list:['@squat','@avant','@pont']},
 S2:{n:'Souplesse 2',home:1,list:['@facial','@sol','epsouple']},
 C:{n:'Barre de traction',home:1,list:['@cali','@lsit']}
