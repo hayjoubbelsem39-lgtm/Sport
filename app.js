@@ -21,7 +21,7 @@ async function put(id,data){
 }
 async function start(){
  const slow=setTimeout(()=>etat('Tes données tardent à arriver. Tu peux déjà consulter les figures et le programme.'),10000);
- const goLocal=()=>{clearTimeout(slow);local=ready=true;docs=ls.get('cuivre-docs')||{};navigator.storage?.persist?.().catch(()=>{});render()};
+ const goLocal=()=>{clearTimeout(slow);local=ready=true;docs=ls.get('cuivre-docs')||{};menage();navigator.storage?.persist?.().catch(()=>{});render()};
  try{
   if(!window.claude?.use)return goLocal();
   const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]),id=db&&user&&await user.id();
@@ -49,10 +49,9 @@ function build(k){
 }
 const dose=d=>d[2]==='min'?(d[0]>1?d[0]+' × ':'')+d[1]+' min':`${d[0]} × ${d[1]} ${d[2].replace('/',' par ')}`;
 const mins=L=>Math.round(L.reduce((t,e)=>{const[s,r,u]=e.d,w=u==='min'?r*60:/^s/.test(u)?r*(u.includes('/')?2:1):45;return t+s*(w+(e.rest||0))+30},0)/60);
-const semaine=()=>docs.reglages?.jours||(docs.reglages?.semaine||SEMAINE).map(k=>k==='A'||k==='B'?k:''),pjours=k=>[1,2,3,4,5,6,0].filter(d=>semaine()[d]===k),JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const semaine=()=>docs.reglages?.jours||(docs.reglages?.semaine||SEMAINE).map(k=>k==='A'||k==='B'?k:''),JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
 const seances=()=>all('seance').sort((a,b)=>b.t-a.t);
 const monday=(d=new Date())=>add(d,-((d.getDay()+6)%7));
-function next(K=['A','B','C']){const S=seances(),t=new Date();for(let i=0;i<14;i++){const d=add(t,i),k=K.find(k=>semaine()[d.getDay()]===k);if(k&&!S.some(s=>s.plan===k&&s.date===ymd(d)))return{k,d,i}}return{k:K[0],d:t,i:0}}
 // Souplesse : on alterne avec la dernière série faite, même si un soir a sauté.
 const soir=()=>{const t=seances().find(s=>/^S[12]$/.test(s.plan));return{fait:!!t&&t.date===ymd(),k:t?(t.date===ymd()?t.plan:t.plan==='S1'?'S2':'S1'):'S1'}};
 const poids=()=>all('poids').sort((a,b)=>a.date<b.date?-1:1);
@@ -60,29 +59,27 @@ const rungs=s=>`<div class="rungs" aria-hidden="true">${s.steps.map(x=>`<i class
 
 // ---- Vues
 const etapes=s=>`${nOk(s)} sur ${s.steps.length} étapes`;
-const repriseBtn=()=>`<button class="go wide" id="go" data-rep="1">Reprendre la séance en cours</button><p class="dim sm c">${esc(cur.n)}</p>`;
-const faite=(k,d)=>seances().some(s=>s.plan===k&&s.date===ymd(d)),lancerBtn=(k,t)=>`<button class="go wide" id="go" data-go="${k}">${t}</button>`;
-const li=(id,a,h,p,fin='')=>`<li><${a} id="${id}"><span><b>${h}</b><br><span class="dim sm">${p}</span></span>${fin}</${a.split(' ')[0]}></li>`,okS='<span class="cu fin">Fait</span>',noms=k=>build(k).map(e=>e.n).join(', ');
+// Écran unique : ce qu'il y a à faire aujourd'hui, rien d'autre.
+const li=(a,h,p)=>`<li><${a}><span><b>${h}</b><br><span class="dim sm">${p}</span></span></${a.split(' ')[0]}></li>`;
+const coche=(on,attr,h,p,f='')=>`<button class="lig" ${attr} aria-pressed="${on}"><i class="case ${on?'on':''}"></i>${f}<span><b>${h}</b><br><span class="dim sm">${p}</span></span></button>`;
+const duJour=k=>seances().find(s=>s.plan===k&&s.date===ymd());
+// Charge affichée : celle réglée à la main, sinon la dernière notée, sinon le point de départ.
+const charge=e=>docs.charges?.v?.[e.k]??lastOf(e.k)?.sets.at(-1)?.kg??num(e.init);
+const unite=e=>e.less?' kg d’aide':' kg';
+function liste(k){
+ const L=build(k),f=new Set((duJour(k)?.items||[]).map(x=>x.k)),n=L.filter(e=>f.has(e.k)).length;
+ return `<p class="cu compte" role="status">${n===L.length?'Séance finie, bravo !':n?n+' sur '+L.length:'Touche un exercice quand il est fait'}</p><ul class="faire">${L.map(e=>{const kg=charge(e),c=conseil(e);return `<li class="${f.has(e.k)?'ok':''}">${coche(f.has(e.k),`id="x-${e.k}" data-fait="${e.k}" data-plan="${k}"`,esc(e.n),dose(e.d).replace(' reps','')+(c!=null?`<span class="cu">, essaie ${fr(c)} kg</span>`:''),fig(e.pose,{label:''}))}<button class="kg" id="d-${e.k}" data-detail="${e.k}" aria-label="${e.kg?'Charge et explication':'Explication'} : ${esc(e.n)}">${e.kg?(kg!=null?fr(kg)+' kg':'+ kg'):'Voir'}</button></li>`}).join('')}</ul>`;
+}
 function vJour(){
- const t=new Date(),g=semaine()[t.getDay()],gf=g&&faite(g,t),S=soir(),w0=monday(),m=!!docs['marche-'+ymd()],main=g&&!gf?g:S.k,P=PLANS[main],tout=(!g||gf)&&S.fait;
- return `<h1 class="lieu date">${cap(fd(t,{weekday:'long',day:'numeric',month:'long'}))}</h1><div class="hero bas">${fig(P.pose||build(main)[0].pose,{label:P.n,min:175})}<span class="cu">${P.home?'Ce soir, à la maison':'À la salle, '+P.h}</span><h2>${P.n}</h2><span>${tout?'C’est fait, bravo.':P.home?`3 exercices, environ ${mins(build(main))} min`:`${P.list.length} exercices`}</span></div>
- ${cur?repriseBtn():tout?'':lancerBtn(main,P.home?'Lancer':'Voir ma séance')}
- <h2>Ma journée</h2><ul class="lst menu">${li('marche','button data-marche="1" aria-pressed="'+m+'" class="coche"','Marche','Le matin, à ton rythme',`<i class="case ${m?'on':''}">${m?'✓':''}</i>`)}
- ${g?li('j-salle',cur?'div':`button data-go="${g}"`,'Salle : '+PLANS[g].n.toLowerCase(),PLANS[g].h,gf?okS:''):''}${li('j-soir',cur?'div':`button data-go="${S.k}"`,PLANS[S.k].n,noms(S.k),S.fait?okS:'')}</ul>
- <h2>Ma semaine</h2><ul class="lst menu sem">${[0,1,2,3,4,5,6].map(i=>{const d=add(w0,i),q=semaine()[d.getDay()],sf=faite('S1',d)||faite('S2',d),qf=q&&faite(q,d);return `<li class="${ymd(d)===ymd(t)?'auj':''}"><div><b class="jr">${cap(JOURS[d.getDay()].slice(0,3))}</b><span>${q?`<b class="${qf?'cu':''}">Salle${qf?' ✓':''}</b> et `:''}<span class="${sf?'cu':'dim'}">${q?'souplesse':'Souplesse'}${sf?' ✓':''}</span></span></div></li>`}).join('')}</ul>
- <a class="btn" href="#semaine">Changer mes jours de salle</a>`;
+ const t=new Date(),g=semaine()[t.getDay()],S=soir(),L=build(S.k),m=!!docs['marche-'+ymd()],enc=cur?.plan===S.k,date=cap(fd(t,{weekday:'long',day:'numeric',month:'long'}));
+ const go=g?`${enc?'Reprendre la souplesse':'Souplesse, '+mins(L)+' min'}`:enc?'Reprendre':'Lancer',btn=S.fait?'<p class="cu c bravo">Souplesse faite, bravo !</p>':`<button class="go wide geant" id="go" data-go="${S.k}">${go}</button>`;
+ let d=1;while(d<8&&!semaine()[add(t,d).getDay()])d++;
+ return `<p class="dim c">${date}</p>`+(g?`<h1 class="lieu">${PLANS[g].n}</h1>${liste(g)}<h2 class="soir">Ce soir</h2>${btn}`
+ :`<h1 class="lieu">Souplesse</h1><div class="hero bas">${fig(L[0].pose,{label:L[0].n,min:175})}<p>${L.map(e=>esc(e.n)).join('<br>')}</p><p class="cu">${mins(L)} minutes</p></div>${btn}`)
+ +`<div class="marche">${coche(m,'id="marche" data-marche="1"','Marche','Le matin, à ton rythme')}</div>${!g&&d<8?`<p class="dim sm c">Prochaine séance à la salle : ${d===1?'demain':JOURS[add(t,d).getDay()]}</p>`:''}`;
 }
-const vSemaine=()=>`<h1>Mes jours de salle</h1><p class="dim">La souplesse reste tous les soirs. Tu pourras ajouter une troisième séance ici.</p>${[1,2,3,4,5,6,0].map(d=>`<label class="sel"><b>${cap(JOURS[d])}</b><select id="sem-${d}" data-sem="${d}">${['','A','B'].map(k=>`<option value="${k}" ${semaine()[d]===k?'selected':''}>${k?PLANS[k].n:'Pas de salle'}</option>`).join('')}</select></label>`).join('')}`;
-function vLieu(m){
- const w0=monday(),compte=k=>{const c=seances().filter(s=>s.plan===k&&s.date>=ymd(w0)).length;return c?`<span class="cu fin">${c>1?'Fait '+c+' fois':'Fait'}</span>`:''},ligne=(k,p)=>li('w-'+k,cur?'div':`button data-go="${k}"`,PLANS[k].n,p,compte(k));
- if(!m){const n=next(['A','B']),P=PLANS[n.k],jour=k=>pjours(k).map(d=>cap(JOURS[d])).join(' et ')||'Pas de jour prévu';
-  return `<h1 class="lieu">À la salle</h1><div class="hero bas">${fig(P.pose,{label:P.n,min:175})}<span class="dim">Ta prochaine séance</span><h2>${P.n}</h2><span>${P.list.length} exercices</span></div>${cur?repriseBtn():lancerBtn(n.k,'Voir ma séance')}
-  <h2>Mes deux séances</h2><ul class="lst menu">${['A','B'].map(k=>ligne(k,'<span class="cu">'+jour(k)+'</span><br>'+noms(k))).join('')}</ul>`}
- const S=soir(),s=active('cali');
- return `<h1 class="lieu">À la maison</h1><div class="hero bas">${fig(build(S.k)[0].pose,{label:PLANS[S.k].n,min:175})}<span class="dim">${S.fait?'Fait ce soir':'Ce soir'}</span><h2>${PLANS[S.k].n}</h2><span>3 exercices, environ ${mins(build(S.k))} min</span></div>${cur?repriseBtn():S.fait?'':lancerBtn(S.k,'Lancer')}
- <h2>Un soir sur deux</h2><ul class="lst menu">${ligne('S1',noms('S1'))}${ligne('S2',noms('S2'))}</ul>
- <h2>En plus, si tu as envie</h2><ul class="lst menu">${ligne('C',noms('C'))}${li('fig-'+s.id,`a href="#f-${s.id}"`,'Ma figure : '+esc(s.n.toLowerCase()),etapes(s))}</ul>`;
-}
+const vPlus=()=>`<h1>Plus</h1><p class="dim">Tout ce qui est ici est facultatif.</p><ul class="lst menu">${li('a href="#progres"','Mon poids et mes progrès','Pesées, records, séances passées')}${li('a href="#competences"','Mes figures','Traction, L-sit, grand écart, étape par étape')}${li('button data-go="C"','Barre et calisthénie',build('C').map(e=>e.n).join(', '))}${['A','B'].map(k=>li(`a href="#salle-${k}"`,'Salle : '+PLANS[k].n.toLowerCase(),'Pour la faire un autre jour')).join('')}${li('a href="#semaine"','Mes jours de salle','Changer ou ajouter un jour')}</ul>`;
+const vSemaine=()=>`<h1>Mes jours de salle</h1><p class="dim">La souplesse reste tous les soirs.</p>${[1,2,3,4,5,6,0].map(d=>`<label class="sel"><b>${cap(JOURS[d])}</b><select id="sem-${d}" data-sem="${d}">${['','A','B'].map(k=>`<option value="${k}" ${semaine()[d]===k?'selected':''}>${k?PLANS[k].n:'Pas de salle'}</option>`).join('')}</select></label>`).join('')}`;
 function vComp(){
  const c=ui.cat||'cali',L=path(c),a=active(c);
  return `<h1>Figures</h1><div class="seg tri">${CATS.map(x=>`<button id="t-${x.id}" data-cat="${x.id}" aria-pressed="${x.id===c}">${x.n}</button>`).join('')}</div><p class="dim">${c==='souplesse'?'Tu travailles chaque figure un soir sur deux, étape par étape.':'Une figure à la fois. La suivante se débloque quand tu maîtrises celle-ci.'}</p>
@@ -127,16 +124,13 @@ function render(){
  if(vue.contains(document.activeElement)&&document.activeElement.tagName==='INPUT'){dirty=true;return}
  dirty=false;const h=location.hash.slice(1),s=/^[fc]-/.test(h)&&skill(h.slice(2)),fid=vue.contains(document.activeElement)?document.activeElement.id:'',open=$('details')?.open&&$('details').id;
  if(h==='seance'){if(cur)return showS();history.replaceState(null,'','#jour');return render()}
- const lieu=h==='maison'||h==='salle'?h:'jour';ici=location.hash;
+ const sa=/^salle-([AB])$/.exec(h),v=s?vSkill(s):sa?`<h1 class="lieu">${PLANS[sa[1]].n}</h1>`+liste(sa[1]):{competences:vComp,progres:vProg,semaine:vSemaine,plus:vPlus}[h]?.();ici=location.hash;
  if(!sea.hidden){sea.hidden=true;document.body.style.overflow=''}
- vue.innerHTML=s?vSkill(s):h==='competences'?vComp():h==='progres'?vProg():h==='semaine'?vSemaine():lieu==='jour'?vJour():vLieu(lieu==='maison'?1:0);
- const tab=s?'competences':['competences','progres'].includes(h)?h:lieu;
- document.querySelectorAll('nav a').forEach(a=>a.hash.slice(1)===tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
- $('#retour').hidden=!(s||h==='semaine');
+ vue.innerHTML=v||vJour();$('#retour').hidden=!v;$('#plus').hidden=!!v;
  if(open&&$('details')?.id===open)$('details').open=true;if(fid)document.getElementById(fid)?.focus({preventScroll:true});courbe();
 }
 // Retour : revient à l'écran précédent, ou à l'écran parent si l'appli s'est ouverte ici.
-const retour=()=>{if(avant!=null)history.back();else{location.replace(/^#[fc]-/.test(location.hash)?'#competences':'#jour')}};
+const retour=()=>{if(avant!=null)history.back();else{location.replace(/^#[fc]-/.test(location.hash)?'#competences':location.hash==='#plus'?'#jour':'#plus')}};
 $('#retour').innerHTML=FL(1);$('#retour').addEventListener('click',retour);
 addEventListener('hashchange',()=>{avant=ici;ici=location.hash;document.activeElement?.blur();ui.fig=null;const s=/^#[fc]-/.test(ici)&&skill(ici.slice(3));if(s)ui.cat=s.cat;render();if(ici!=='#competences')scrollTo(0,0)});
 let tx=null;vue.addEventListener('touchstart',e=>{tx=e.target.closest('#stage')?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
@@ -149,7 +143,8 @@ vue.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.go)ouvrir(d.go);
  else if(d.marche)put('marche-'+ymd(),docs['marche-'+ymd()]?null:{type:'marche',date:ymd()});
- else if(d.rep)location.hash='seance';
+ else if(d.fait)cocher(d.plan,d.fait);
+ else if(d.detail)detail(d.detail);
  else if(d.cat){ui.cat=d.cat;render()}
  else if(d.pas!=null){ui.fig=location.hash.slice(3);ui.pas=+d.pas;render()}
  else if(d.ok){const i=skill(location.hash.slice(3)).steps.findIndex(x=>x.id===d.ok);ui.fig=location.hash.slice(3);ui.pas=i;acquis(d.ok)}
@@ -176,28 +171,56 @@ let son=null,ecran=null,dernier=null;
 const bip=(f=880,d=.12)=>{if(!son)return;try{const o=son.createOscillator(),g=son.createGain();o.frequency.value=f;g.gain.setValueAtTime(.25,son.currentTime);g.gain.exponentialRampToValueAtTime(.001,son.currentTime+d);o.connect(g).connect(son.destination);o.start();o.stop(son.currentTime+d)}catch{}};
 const reveil=()=>{try{son??=new (window.AudioContext||window.webkitAudioContext)();son.resume()}catch{}allume()};
 const allume=()=>{if(!ecran&&!document.hidden)navigator.wakeLock?.request('screen').then(l=>{ecran=l;l.addEventListener('release',()=>ecran=null)}).catch(()=>{})};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur&&!sea.hidden)allume()});
-// À la salle : une simple liste à cocher. À la maison : le lecteur avec compteur.
-function ouvrir(k){
- if(!cur){if(!ready)return toast('Tes données se chargent encore');
-  const salle=!PLANS[k].home;
-  cur={plan:k,n:PLANS[k].n,home:salle?0:1,suivi:salle?1:0,t:Date.now(),i:0,feel:'',note:'',ex:build(k).map(e=>{const l=lastOf(e.k),kg=l?.sets.at(-1)?.kg;return{...e,kgv:kg!=null?fr(kg):e.init||'',sets:Array.from({length:e.d[0]},()=>({r:String(e.d[1]),kg:'',ok:false}))}})};
-  if(!salle)lancer(10)}
- save();if(location.hash==='#seance')showS();else location.hash='seance';
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!ready)return;if(cur&&!sea.hidden)allume();else{menage();render()}});
+
+// ---- Salle : un exercice touché est enregistré tout de suite.
+function cocher(k,x){
+ const e=build(k).find(e=>e.k===x),s=duJour(k),avant=s?.items||[],kg=e.kg?charge(e):null,t=s?.t||Date.now();
+ const items=avant.some(i=>i.k===x)?avant.filter(i=>i.k!==x):[...avant,{k:x,n:e.n,u:e.d[2],...(e.less?{less:1}:{}),sets:Array.from({length:e.d[0]},()=>({r:e.d[1],...(kg!=null?{kg}:{})}))}];
+ navigator.vibrate?.(30);
+ put(s?.id||'seance-'+t,items.length?{...(s?.note?{note:s.note}:{}),type:'seance',plan:k,n:PLANS[k].n,home:0,t,date:ymd(new Date(t)),min:0,items}:null);
 }
 // Deux séances réussies à la même charge : on propose le cran suivant.
 function conseil(e){
- if(!e.kg)return '';const H=seances().map(s=>(s.items||[]).find(x=>x.k===e.k)).filter(x=>x?.sets.some(s=>s.kg!=null)).slice(0,2);if(!H.length)return '';
- const kg=H[0].sets.at(-1).kg,plein=x=>x.sets.length>=e.d[0]&&x.sets.every(s=>s.kg===kg&&s.r>=e.d[1]),u=e.less?' kg d’aide':' kg';
- if(H.length>1&&H.every(plein)){const v=e.less?kg-e.pas:kg+e.pas;if(v>=0)return `<span class="cu">Essaie ${fr(v)}${u}</span>`}
- return `La dernière fois : ${fr(kg)}${u}`;
+ if(!e.kg)return null;const H=seances().filter(s=>s.date<ymd()).map(s=>(s.items||[]).find(x=>x.k===e.k)).filter(x=>x?.sets.some(s=>s.kg!=null)).slice(0,2);
+ const kg=H[0]?.sets.at(-1).kg,plein=x=>x.sets.length>=e.d[0]&&x.sets.every(s=>s.kg===kg&&s.r>=e.d[1]),v=e.less?kg-e.pas:kg+e.pas;
+ return H.length>1&&H.every(plein)&&charge(e)===kg&&v>=0?v:null;
 }
-function vSuivi(){
- const c=cur,n=c.ex.filter(e=>e.sets[0].ok).length;sea.className='';
- sea.innerHTML=`<div><div class="top"><button class="ic" data-a="back" aria-label="Retour">${FL(1)}</button><b>${esc(c.n)}</b><span class="dim num" style="padding-right:4px">${n} sur ${c.ex.length}</span></div><p class="dim sm">Quelques cercles d’épaules, puis une série légère pour commencer.</p>
- <ul class="suivi">${c.ex.map((e,i)=>{const ok=e.sets[0].ok,o=ui.vu===i,h=conseil(e);return `<li class="${ok?'ok':''}"><div class="lg"><button class="qui" data-vu="${i}" aria-expanded="${o}">${fig(e.pose,{label:e.n})}<span><b>${esc(e.n)}</b><br><span class="sm dim">${esc(e.m||'')}</span><br><span class="cu">${dose(e.d)}</span></span></button><button class="case ${ok?'on':''}" id="f-${i}" data-fait="${i}" aria-pressed="${ok}" aria-label="${esc(e.n)} fait">${ok?'✓':''}</button></div>${o?`<p class="sm">${esc(e.how)}</p>`:''}
- ${e.kg?`<div class="pas"><span class="sm dim">${h||(e.less?'Aide (kg)':'Charge (kg)')}</span><button data-kg="-${e.pas}" data-i="${i}" aria-label="Moins">−</button><input id="k-${i}" data-i="${i}" inputmode="decimal" value="${esc(e.kgv)}" placeholder="kg" aria-label="Charge en kg, ${esc(e.n)}"><button data-kg="${e.pas}" data-i="${i}" aria-label="Plus">+</button></div>`:''}</li>`}).join('')}</ul>
- <label style="margin:18px 0">Une note, si tu veux<textarea id="note" rows="2">${esc(c.note)}</textarea></label><div class="foot"><button class="go wide" data-a="fin">Enregistrer ma séance</button></div></div>`;
+// Fiche d'un exercice : dessin, explication, charge.
+const dlg=$('#fiche');
+function detail(k){
+ const e=EXOS[k],kg=charge({...e,k}),l=lastOf(k)?.sets.at(-1)?.kg;
+ dlg.innerHTML=`<div class="fg">${fig(e.pose,{label:e.n})}</div><h2>${esc(e.n)}</h2><p class="mach">${esc(e.m)}</p><p>${esc(e.how)}</p>${e.kg?`<div class="pas"><span>${e.less?'Aide (kg)':'Charge (kg)'}</span><button data-kg="-${e.pas}" aria-label="Moins">−</button><input id="kgv" inputmode="decimal" value="${kg!=null?fr(kg):''}" placeholder="0" aria-label="Charge en kg"><button data-kg="${e.pas}" aria-label="Plus">+</button></div>${l!=null?`<p class="dim sm">Dernière charge notée : ${fr(l)}${unite(e)}</p>`:''}`:''}<button class="go wide" data-ferme="1">OK</button>`;
+ dlg.dataset.k=k;dlg.showModal();dlg.querySelector('[data-ferme]').focus();
+}
+dlg.addEventListener('click',ev=>{
+ if(ev.target===dlg)return dlg.close();const d=ev.target.closest('button')?.dataset;if(!d)return;
+ if(d.kg){const i=$('#kgv');i.value=fr(Math.max(0,(num(i.value)||0)+ +d.kg))}else dlg.close();
+});
+dlg.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='kgv'){ev.preventDefault();dlg.close()}});
+// À la fermeture, la charge est gardée, y compris pour l'exercice déjà coché aujourd'hui.
+dlg.addEventListener('close',async()=>{
+ const k=dlg.dataset.k,i=$('#kgv'),v=i&&num(i.value);if(!i||v==null||v<0||v===charge({...EXOS[k],k}))return;
+ await put('charges',{type:'charges',v:{...docs.charges?.v,[k]:v}});
+ for(const s of seances().filter(s=>!s.home&&s.date===ymd()&&s.items?.some(x=>x.k===k))){const{id,...o}=s;put(id,{...o,items:o.items.map(x=>x.k===k?{...x,sets:x.sets.map(y=>({...y,kg:v}))}:x)})}
+});
+
+// ---- Maison : le lecteur avec compteur, enregistré tout seul à la fin.
+const garder=async c=>{
+ const items=c.ex.map(x=>({k:x.k,n:x.n,u:x.d[2],...(x.less?{less:1}:{}),sets:x.sets.filter(s=>s.ok).map(s=>{const k=x.kg?num(c.suivi?x.kgv:s.kg):null;return{r:num(s.r)||0,...(k!=null&&(k||x.less)?{kg:k}:{})}})})).filter(x=>x.sets.length);
+ return !items.length||put('seance-'+c.t,{type:'seance',plan:c.plan,n:c.n,home:c.home?1:0,t:c.t,date:ymd(new Date(c.t)),min:c.suivi?0:Math.min(180,Math.max(1,Math.round(((c.fin||Date.now())-c.t)/6e4))),items});
+};
+// Séance déjà enregistrée, d'un autre jour ou d'une ancienne version : on la range.
+function menage(){if(!cur)return;const c=cur;if(c.saved||c.suivi||!PLANS[c.plan]?.home||ymd(new Date(c.t))!==ymd()){cur=null;save();if(!c.saved)garder(c)}}
+function ouvrir(k){
+ if(!ready)return toast('Tes données se chargent encore');
+ reveil();
+ if(cur?.plan!==k){
+  if(cur&&!cur.saved)garder(cur);
+  cur={plan:k,n:PLANS[k].n,home:1,t:Date.now(),i:0,ex:build(k).map(e=>({...e,sets:Array.from({length:e.d[0]},()=>({r:String(e.d[1]),kg:'',ok:false}))}))};
+  lancer(10);
+ }else if(cur.ph?.reste){cur.ph.end=Date.now()+cur.ph.reste*1000;delete cur.ph.reste}
+ save();location.hash='seance';
 }
 const save=()=>ls.set('cuivre-seance',cur);
 const clock=s=>s<60?String(s):Math.floor(s/60)+':'+p2(s%60);
@@ -224,7 +247,6 @@ const gele=()=>{const p=cur?.ph;if(p?.end){p.reste=Math.max(1,Math.ceil((p.end-D
 const pas=(f,v,t,q)=>`<div class="pas"><span>${t}</span><button data-pm="-${q}" data-f="${f}" aria-label="Moins">−</button><input id="p-${f}" data-f="${f}" inputmode="decimal" value="${esc(v)}" placeholder="0" aria-label="${t}"><button data-pm="${q}" data-f="${f}" aria-label="Plus">+</button></div>`;
 function showS(){
  sea.hidden=false;document.body.style.overflow='hidden';
- if(cur.suivi)return vSuivi();
  const c=cur,e=c.ex[c.i];
  if(e&&!c.ph)c.ph={t:'pret'};
  const bar=`<div class="top"><button class="ic" data-a="back" aria-label="Retour">${FL(1)}</button><b>${esc(c.n||PLANS[c.plan]?.n)}</b><button class="txt" data-a="toc" aria-expanded="${!!ui.toc}">${Math.min(c.i+1,c.ex.length)} sur ${c.ex.length}</button></div><div class="rungs">${c.ex.map((x,i)=>`<i class="${x.sets.every(s=>s.ok)?'ok':i===c.i?'now':''}"></i>`).join('')}</div>`;
@@ -232,9 +254,9 @@ function showS(){
  if(ui.toc){sea.innerHTML=`<div>${bar}<h1>Exercices</h1><p class="dim">Touche un exercice pour y aller.</p><ul class="exo jump">${c.ex.map((x,i)=>`<li><button data-goto="${i}">${x.pose?fig(x.pose,{label:x.n,dull:!x.sets.every(s=>s.ok)&&i!==c.i}):''}<span><b>${esc(x.n)}</b><br><span class="sm dim">${x.sets.every(s=>s.ok)?'Fait':dose(x.d)}</span></span></button></li>`).join('')}</ul></div>`;return}
  if(!e){
   const V=c.ex.filter(x=>x.step&&x.sets.some(s=>s.ok));
-  sea.innerHTML=`<div>${bar}<h1>Séance terminée</h1><p>${c.ex.reduce((n,x)=>n+x.sets.filter(s=>s.ok).length,0)} séries faites. Comment c’était ?</p><div class="pick">${['Facile','Juste bien','Difficile'].map(f=>`<button data-feel="${f}" aria-pressed="${c.feel===f}">${f}</button>`).join('')}</div>
-  ${V.length?`<h2>As-tu réussi ?</h2><ul class="lst">${V.map(x=>`<li><span><b>${esc(x.n)}</b><br><span class="sm dim">${esc(x.ok)}</span></span><button data-acq="${x.step}" class="${got(x.step)?'go':''}" aria-pressed="${got(x.step)}">${got(x.step)?'Réussi':'Oui'}</button></li>`).join('')}</ul>`:''}
-  <label style="margin:20px 0">Une note, si tu veux<textarea id="note" rows="2">${esc(c.note)}</textarea></label><div class="foot"><button class="go wide" data-a="fin">Enregistrer</button><button class="txt wide" data-a="drop">Abandonner sans enregistrer</button></div></div>`;return}
+  if(!c.saved){c.saved=1;c.fin=Date.now();save();garder(c).then(ok=>{if(!ok){c.saved=0;if(cur===c)save()}})}
+  sea.innerHTML=`<div>${bar}<h1>Bravo !</h1><p>C’est terminé et enregistré.</p>
+  ${V.length?`<h2>Tu as réussi à tenir ?</h2><p class="dim sm">Touche seulement ceux que tu maîtrises. Tu passeras à l’étape suivante.</p><div class="reussi">${V.map(x=>coche(got(x.step),`data-acq="${x.step}"`,esc(x.n),esc(x.ok))).join('')}</div>`:''}<div class="foot"><button class="go wide geant" data-a="fin">Fermer</button></div></div>`;return}
  const p=c.ph,nx=p.t==='rest'&&p.nx,v=nx?c.ex[c.i+1]:e,k=nx?0:Math.max(0,serie(e)),st=v.sets[k],l=lastOf(v.k),repos=p.t==='rest',u=v.d[2].replace('/',' par ');
  const titre={pret:'Prêt ?',prep:'Prépare-toi',work:cotes(e)?(p.cote===2?'Deuxième côté':'Premier côté'):'C’est parti',cote:'Change de côté',reps:v.d[2].includes('/')?'Répétitions par côté':'Répétitions',rest:nx?'Repos, puis :':'Repos'}[p.t];
  const gros=p.t==='reps'?esc(st.r):p.t==='pret'?(chrono(v)?clock(secs(v,st)):esc(st.r)):clock(p.reste||p.dur);
@@ -244,56 +266,37 @@ function showS(){
  <p class="tit" role="status">${titre}</p><div class="gros" id="gros">${gros}</div>${p.dur?'<div class="jauge"><i id="jauge"></i></div>':''}
  ${p.t==='reps'&&v.kg?pas('kg',st.kg,v.less?'Aide (kg)':'Charge (kg)',v.pas||2.5):''}${repos&&!chrono(e)?pas('r',fini.r,'Réps faites',1)+(e.kg?pas('kg',fini.kg,e.less?'Aide (kg)':'Charge (kg)',e.pas||2.5):''):''}
  ${p.t==='work'||p.t==='cote'||(repos&&!nx)?'':`<p class="how">${esc(v.how)}</p>${l&&v.kg?`<p class="sm dim c">La dernière fois : ${l.sets.map(s=>(s.kg!=null?fr(s.kg)+' kg × ':'')+fr(s.r||0)).join(', ')}</p>`:''}`}
- <div class="foot">${p.t==='pret'?'<button class="go wide geant" data-a="lancer">Lancer</button>':p.t==='reps'?'<button class="go wide geant" data-a="serie">Série finie</button>':`<div class="row"><button class="${p.end?'':'go'}" data-a="pause">${p.end?'Pause':'Reprendre'}</button>${repos?'<button data-a="plus">+15 s</button>':''}<button class="${p.end&&repos?'go':''}" data-a="passer">${repos?'Prêt':'Passer'}</button></div>`}
- <div class="row nav2"><button class="txt" data-a="prev" ${c.i?'':'disabled'}>Exercice précédent</button><button class="txt" data-a="next">${c.i===c.ex.length-1?'Terminer':'Exercice suivant'}</button></div></div></div>`;
+ <div class="foot">${p.t==='pret'?'<button class="go wide geant" data-a="lancer">Commencer</button>':p.t==='reps'?'<button class="go wide geant" data-a="serie">Série finie</button>':`<div class="row"><button class="${p.end?'':'go'}" data-a="pause">${p.end?'Pause':'Reprendre'}</button><button class="${p.end&&repos?'go':''}" data-a="passer">Passer</button></div>`}</div></div>`;
  affiche();
 }
 function affiche(){const p=cur?.ph,g=$('#gros');if(!p?.dur||!g)return;const ms=p.end?p.end-Date.now():p.reste*1000,s=Math.max(0,Math.ceil(ms/1000));if(g.textContent!==clock(s))g.textContent=clock(s);const j=$('#jauge');if(j)j.style.width=Math.max(0,Math.min(100,ms/p.dur/10))+'%';return s}
 setInterval(()=>{if(sea.hidden||!cur?.ph?.end||ui.toc)return;const s=affiche();if(s==null)return;if(s<=0)return avance();if(s<=3&&s!==dernier){dernier=s;bip(660)}},200);
-sea.addEventListener('input',e=>{if(!cur)return;if(cur.suivi&&e.target.dataset.i){cur.ex[e.target.dataset.i].kgv=e.target.value;cur.touche=1}const f=e.target.dataset.f;if(f)poser(f,e.target.value);if(e.target.id==='note')cur.note=e.target.value;save()});
+sea.addEventListener('input',e=>{if(!cur)return;const f=e.target.dataset.f;if(f)poser(f,e.target.value);save()});
 // La saisie concerne la série qui vient d'être faite pendant le repos, sinon la série en cours.
 const cible=()=>{const e=cur.ex[cur.i];return cur.ph?.t==='rest'?cur.ph.fait:Math.max(0,serie(e))};
 function poser(f,v){const e=cur.ex[cur.i],k=cible();e.sets[k][f]=v;if(f==='kg')e.sets.forEach((s,i)=>{if(i>k&&!s.ok)s.kg=v})}
 // Une séance ouverte sans rien faire n'est pas gardée.
-const vide=()=>{if(cur&&!cur.touche&&!cur.note&&!cur.ex.some(e=>e.sets.some(s=>s.ok))){cur=null;save()}};
-const closeS=()=>{gele();ui.toc=0;ui.vu=null;ecran?.release?.();vide();if(avant!=null&&avant!=='#seance')history.back();else location.replace('#jour')};
-async function enregistrer(b){
- const c=cur;if(c.suivi)c.ex.forEach(e=>e.sets.forEach(s=>s.kg=e.kgv));
- const items=c.ex.map(x=>({k:x.k,n:x.n,u:x.d[2],...(x.less?{less:1}:{}),sets:x.sets.filter(s=>s.ok).map(s=>{const k=x.kg?num(s.kg):null;return{r:num(s.r)||0,...(k!=null&&(k||x.less)?{kg:k}:{})}})})).filter(x=>x.sets.length);
- if(!items.length)return toast(c.suivi?'Coche au moins un exercice':'Fais au moins une série');
- b.disabled=true;const o={type:'seance',plan:c.plan,n:c.n,home:c.home?1:0,t:c.t,date:ymd(new Date(c.t)),min:c.suivi?0:Math.min(180,Math.max(1,Math.round((Date.now()-c.t)/6e4))),feel:c.feel,note:c.note.trim(),items};
- if(await put('seance-'+c.t,o)){cur=null;save();closeS();toast('Séance enregistrée')}else b.disabled=false;
-}
+const vide=()=>{if(cur&&(cur.saved||!cur.ex.some(e=>e.sets.some(s=>s.ok)))){cur=null;save()}};
+const closeS=()=>{gele();ui.toc=0;ecran?.release?.();vide();if(avant!=null&&avant!=='#seance')history.back();else location.replace('#jour')};
 sea.addEventListener('click',async ev=>{
  const b=ev.target.closest('button');if(!b)return;const d=b.dataset,keep=()=>{const y=sea.scrollTop;showS();sea.scrollTop=y};
  if(!cur)return;
- if(cur.suivi){
-  if(d.fait){const e=cur.ex[d.fait],v=!e.sets[0].ok;if(v&&!cur.ex.some(x=>x.sets[0].ok))cur.t=Date.now();e.sets.forEach(s=>s.ok=v);save();keep();$('#f-'+d.fait)?.focus({preventScroll:true})}
-  else if(d.vu){ui.vu=ui.vu===+d.vu?null:+d.vu;keep()}
-  else if(d.kg){const e=cur.ex[d.i],v=Math.max(0,(num(e.kgv)||0)+ +d.kg);e.kgv=fr(v);cur.touche=1;$('#k-'+d.i).value=e.kgv;save()}
-  else if(d.a==='back')closeS();
-  else if(d.a==='fin')enregistrer(b);
-  return}
  const e=cur.ex[cur.i],p=cur.ph,haut=()=>{showS();sea.scrollTop=0};
  if(d.pm){const k=cible(),v=Math.max(0,(num(e.sets[k][d.f])||0)+ +d.pm);poser(d.f,fr(v));$('#p-'+d.f).value=fr(v);save()}
  else if(d.acq)acquis(d.acq,keep);
- else if(d.feel){cur.feel=d.feel;save();keep()}
  else if(d.a==='lancer'){reveil();lancer();haut()}
  else if(d.a==='serie'){reveil();serieFaite();haut()}
  else if(d.a==='pause'){reveil();if(p.end)gele();else{p.end=Date.now()+p.reste*1000;delete p.reste;save()}keep()}
- else if(d.a==='plus'){if(p.end)p.end+=15000;else p.reste+=15;p.dur+=15;save();affiche()}
  else if(d.a==='passer'){
   reveil();if(p.t==='work'&&e.d[2]==='s'){const fait=Math.round(p.dur-(p.end?(p.end-Date.now())/1000:p.reste));e.sets[serie(e)].r=String(Math.max(1,fait))}
   avance()}
  else if(d.a==='toc'){ui.toc?0:gele();ui.toc=!ui.toc;haut()}
  else if(d.goto){cur.i=+d.goto;ui.toc=0;cur.ph={t:'pret'};save();haut()}
  else if(d.a==='back'){if(ui.toc){ui.toc=0;showS()}else closeS()}
- else if(d.a==='next'||d.a==='prev'){cur.i+=d.a==='next'?1:-1;cur.ph=cur.i<cur.ex.length?{t:'pret'}:null;save();haut()}
- else if(d.a==='drop'){if(!d.sure){b.dataset.sure=1;b.textContent='Confirmer l’abandon ?';return}cur=null;save();closeS()}
- else if(d.a==='fin')enregistrer(b);
+ else if(d.a==='fin')closeS();
 });
 // Quitter l'écran avec le bouton retour du téléphone, ou recharger, met le compteur en pause.
-addEventListener('hashchange',()=>{if(location.hash!=='#seance'){gele();ui.vu=null;ecran?.release?.();const c=cur;vide();if(c&&!cur)render()}});
+addEventListener('hashchange',()=>{if(location.hash!=='#seance'){gele();ecran?.release?.();const c=cur;vide();if(c&&!cur)render()}});
 gele();
 window.claude?.hot?.snapshot?.(()=>({ui}));
 const boot=d=>{ui=d?.ui||{};render();start()};
