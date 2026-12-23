@@ -1,6 +1,6 @@
 // Trois parcours. Dans chacun, l'ordre de la liste est l'ordre de déblocage.
 // d = [séries, quantité, unité] · ok = critère pour cocher « acquis ». Ne pas changer les id : l'historique s'y rattache.
-const CATS=[{id:'cali',n:'Calisthénie'},{id:'souplesse',n:'Souplesse'},{id:'dos',n:'Dos'}];
+const CATS=[{id:'cali',n:'Calisthénie'},{id:'souplesse',n:'Souplesse'}];
 const SKILLS=[
 {id:'traction',cat:'cali',n:'Première traction',why:"Ton objectif numéro un. Chaque étape construit une partie du mouvement : les mains, les épaules, puis la descente.",steps:[
  {id:'tr-suspension',n:'Suspension',pose:'suspension',d:[3,20,'s'],how:"Mains un peu plus larges que les épaules, bras tendus, ventre serré. Respire calmement.",ok:"30 secondes d'affilée"},
@@ -104,11 +104,12 @@ jambes:[{k:'presse',q:'presse',n:'Presse à cuisses',d:[3,12,'reps'],kg:1,how:"D
 pousse:[{k:'pecs',q:'pecs',n:'Machine pectoraux',d:[3,10,'reps'],kg:1,how:"Épaules basses contre le dossier, pousse sans verrouiller les coudes."},{k:'dc',q:'halteres',q2:'banc',n:'Développé couché haltères',d:[3,10,'reps'],kg:1,how:"Coudes à 45 degrés du buste, descends lentement."},{skill:'pompe'}],
 arriere:[{k:'legcurl',q:'legcurl',n:'Machine ischios',d:[3,12,'reps'],kg:1,how:"Reviens lentement, sans lâcher la charge."},{k:'pontf',n:'Pont fessier',d:[3,15,'reps'],pose:'pontfessier',how:"Pousse dans les talons, marque une seconde en haut."}]
 };
-// Salle : machines et musculation (A, B). Maison : calisthénie (C), souplesse (S), réveil du dos (R).
+// Salle : machines et musculation (A, B). Maison : calisthénie (C) et souplesse (S).
 const PLANS={
-R:{n:'Réveil du dos',home:1,list:['mobdos','genoux','pontdoux','@dos']},
-S:{n:'Souplesse',home:1,list:['echauf','mobdos','hanches','epaules','@focus']},
-A:{n:'Dos et jambes',day:3,h:'17 h à 18 h',pose:'rowhaltere',list:['echauf','mobdos','coude','tirage','rowing','jambes','arriere','planche','@gainage']},
-B:{n:'Corps entier',day:5,h:'17 h à 18 h',pose:'squat',list:['echauf','mobdos','coude','jambes','pousse','rowing','arriere','planche','@gainage']},
-C:{n:'Traction et calisthénie',day:0,home:1,h:'à la maison',list:['echauf','mobdos','coude','@cali','@pompe','@lsit','@gainage']}
+A:{n:'Dos et jambes',h:'17 h à 18 h',pose:'rowhaltere',list:['echauf','mobdos','coude','tirage','rowing','jambes','arriere','planche','@gainage']},
+B:{n:'Corps entier',h:'17 h à 18 h',pose:'squat',list:['echauf','mobdos','coude','jambes','pousse','rowing','arriere','planche','@gainage']},
+C:{n:'Traction et calisthénie',home:1,list:['echauf','coude','@cali','@pompe','@lsit']},
+S:{n:'Souplesse',home:1,pose:'squatbras',list:['echauf','mobdos','hanches','epaules','@focus']}
 };
+// Semaine type, de dimanche (0) à samedi (6). '' = repos. Modifiable dans l'appli.
+const SEMAINE=['C','S','C','A','S','B',''];
