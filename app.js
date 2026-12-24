@@ -71,19 +71,35 @@ const charge=e=>docs.charges?.v?.[e.k]??lastOf(e.k)?.sets.at(-1)?.kg??num(e.init
 const unite=e=>e.less?' kg d’aide':' kg';
 const photo=e=>docs['photo-'+(e.ph||e.k)]?.img;
 const vignette=e=>photo(e)&&!e.ph?`<img class="vig" src="${esc(photo(e))}" alt="">`:fig(e.pose,{label:''});
-function liste(k){
- const L=build(k),f=new Set((duJour(k)?.items||[]).map(x=>x.k)),n=L.filter(e=>f.has(e.k)).length;
- return `<p class="cu compte" role="status">${n===L.length?'Séance finie, bravo !':n?n+' sur '+L.length:'Touche un exercice quand il est fait'}</p><ul class="faire">${L.map(e=>{const kg=charge(e),c=conseil(e);return `<li class="${f.has(e.k)?'ok':''}">${coche(f.has(e.k),`id="x-${e.k}" data-fait="${e.k}" data-plan="${k}"`,esc(e.n),`${photo(e)&&!e.ph?'':esc(e.ou)+'<br>'}${dose(e.d).replace(' répétitions','')}, ${nomsMu(e.mu).toLowerCase()}`+(c!=null?`<br><span class="cu">Essaie ${fr(c)} kg</span>`:''),vignette(e))}<button class="kg" id="d-${e.k}" data-detail="${e.k}" aria-label="${e.kg?'Charge et explication':'Explication'} : ${esc(e.n)}">${e.kg?(kg!=null?fr(kg)+' kg':'+ kg'):'Voir'}</button></li>`}).join('')}</ul>`;
+// apercu : un autre jour que le jour même. On ne coche pas, toucher un exercice ouvre sa fiche.
+function liste(k,apercu){
+ const L=build(k),f=new Set((!apercu&&duJour(k)?.items||[]).map(x=>x.k)),n=L.filter(e=>f.has(e.k)).length;
+ return `<p class="cu compte" role="status">${apercu?'Touche un exercice pour voir le geste':n===L.length?'Séance finie, bravo !':n?n+' sur '+L.length:'Touche un exercice quand il est fait'}</p><ul class="faire">${L.map(e=>{const kg=charge(e),c=conseil(e);return `<li class="${apercu?'vu':f.has(e.k)?'ok':''}">${coche(f.has(e.k),apercu?`data-detail="${e.k}"`:`id="x-${e.k}" data-fait="${e.k}" data-plan="${k}"`,esc(e.n),`${photo(e)&&!e.ph?'':esc(e.ou)+'<br>'}${dose(e.d).replace(' répétitions','')}, ${nomsMu(e.mu).toLowerCase()}`+(c!=null?`<br><span class="cu">Essaie ${fr(c)} kg</span>`:''),vignette(e))}<button class="kg" id="d-${e.k}" data-detail="${e.k}" aria-label="${e.kg?'Charge et explication':'Explication'} : ${esc(e.n)}">${e.kg?(kg!=null?fr(kg)+' kg':'+ kg'):'Voir'}</button></li>`}).join('')}</ul>`;
 }
 // Un bloc à faire à la maison : ses exercices, puis le bouton. Toucher un exercice ouvre son explication.
-function bloc(k,titre,fait,detaille){
+function bloc(k,titre,fait,detaille,apercu){
  const L=build(k),enc=cur?.plan===k;
- return `<h2 class="soir">${titre}<span>${mins(L)} min</span></h2>${detaille?`<ul class="ex3">${L.map(e=>`<li><button data-detail="${e.k}">${fig(e.pose,{label:''})}<span><b>${esc(e.n)}</b><br><span class="dim sm">${e.ti} : ${nomsMu(e.mu).toLowerCase()}</span></span></button></li>`).join('')}</ul>`:`<p class="dim sm">${L.map(e=>esc(e.n)).join(', ')}</p>`}${fait?`<p class="cu c bravo">${fait}</p>`:`<button class="go wide geant" id="go-${k[0]}" data-go="${k}">${enc?'Reprendre':'Lancer'}</button>`}`;
+ return `<h2 class="soir">${titre}<span>${mins(L)} min</span></h2>${detaille?`<ul class="ex3">${L.map(e=>`<li><button data-detail="${e.k}">${fig(e.pose,{label:''})}<span><b>${esc(e.n)}</b><br><span class="dim sm">${e.ti} : ${nomsMu(e.mu).toLowerCase()}</span></span></button></li>`).join('')}</ul>`:`<p class="dim sm">${L.map(e=>esc(e.n)).join(', ')}</p>`}${apercu?'':fait?`<p class="cu c bravo">${fait}</p>`:`<button class="go wide geant" id="go-${k[0]}" data-go="${k}">${enc?'Reprendre':'Lancer'}</button>`}`;
+}
+// Jour passé : ce qui a été noté, rien d'autre.
+function vPasse(t){
+ const L=seances().filter(s=>s.date===ymd(t)).reverse(),m=docs['marche-'+ymd(t)];
+ return '<h1 class="lieu">Ce que tu as fait</h1>'+(L.length||m?'':'<p class="dim c">Rien de noté ce jour-là.</p>')+L.map(s=>`<h2 class="soir">${esc(s.n)}</h2><ul class="lst">${(s.items||[]).map(e=>{const x=e.sets.at(-1),kg=x?.kg;return `<li><span>${esc(EXOS[e.k]?.n||e.n)}</span><span class="cu num">${kg!=null?fr(kg)+(e.less?' kg d’aide':' kg'):pl(e.sets.length,'série')}</span></li>`}).join('')}</ul>`).join('')+(m?'<p class="cu c bravo">Marche faite</p>':'');
+}
+// Jour à venir : le programme prévu. La souplesse alterne à partir de ce soir.
+function vFutur(t,n){
+ const g=semaine()[t.getDay()],salle=salleLe(t),k=soir().k,S=n%2?(k==='S1'?'S2':'S1'):k;
+ return (salle?`<h1 class="lieu">${PLANS[g].n}</h1>${liste(g,1)}`:`<h1 class="lieu">${g==='C'?'Barre et souplesse':'Souplesse'}</h1>`)+(g==='C'?bloc('C','Barre de traction','',1,1):'')+bloc(S,salle?'Le soir, souplesse':'Souplesse','',1,1);
 }
 function vJour(){
+ if(ui.base!==ymd()){ui.base=ymd();ui.jour=0}
+ const n=ui.jour||0,t=add(new Date(),n),nom={'-1':'Hier',0:'Aujourd’hui',1:'Demain'}[n];
+ return `<div class="jours"><button id="j-av" data-jour="${n-1}" aria-label="Jour précédent" ${n<=-30?'disabled':''}>${FL(1)}</button><p role="status">${nom?`<b>${nom}</b><br>`:''}${cap(fd(t,{weekday:'long',day:'numeric',month:'long'}))}</p><button id="j-ap" data-jour="${n+1}" aria-label="Jour suivant" ${n>=14?'disabled':''}>${FL(0)}</button></div>${n<0?vPasse(t):n?vFutur(t,n):vAuj()}${n?'<button class="wide" id="auj" data-jour="0">Revenir à aujourd’hui</button>':''}`;
+}
+function vAuj(){
  const t=new Date(),g=semaine()[t.getDay()],salle=salleLe(t),S=soir(),m=!!docs['marche-'+ymd()];
  let d=1;while(d<8&&!salleLe(add(t,d)))d++;
- return `<p class="dim c">${cap(fd(t,{weekday:'long',day:'numeric',month:'long'}))}</p>`+(salle?`<h1 class="lieu">${PLANS[g].n}</h1>${liste(g)}`:`<h1 class="lieu">${g==='C'?'Barre et souplesse':'Souplesse'}</h1>`)
+ return (salle?`<h1 class="lieu">${PLANS[g].n}</h1>${liste(g)}`:`<h1 class="lieu">${g==='C'?'Barre et souplesse':'Souplesse'}</h1>`)
  +(g==='C'?bloc('C','Barre de traction',duJour('C')?'Barre faite, bravo !':'',1):'')+bloc(S.k,salle?'Ce soir, souplesse':'Souplesse',S.fait?'Souplesse faite, bravo !':'',!salle)
  +`<div class="marche">${coche(m,'id="marche" data-marche="1"','Marche','Le matin, à ton rythme')}</div>${!salle&&d<8?`<p class="dim sm c">Prochaine séance à la salle : ${d===1?'demain':JOURS[add(t,d).getDay()]}</p>`:''}`;
 }
@@ -148,7 +164,7 @@ function render(){
 // Retour : revient à l'écran précédent, ou à l'écran parent si l'appli s'est ouverte ici.
 const retour=()=>{if(avant!=null)history.back();else{location.replace(/^#[fc]-/.test(location.hash)?'#competences':location.hash==='#plus'?'#jour':'#plus')}};
 $('#retour').innerHTML=FL(1);$('#retour').addEventListener('click',retour);
-addEventListener('hashchange',()=>{avant=ici;ici=location.hash;document.activeElement?.blur();ui.fig=null;const s=/^#[fc]-/.test(ici)&&skill(ici.slice(3));if(s)ui.cat=s.cat;render();if(ici!=='#competences')scrollTo(0,0)});
+addEventListener('hashchange',()=>{ui.jour=0;avant=ici;ici=location.hash;document.activeElement?.blur();ui.fig=null;const s=/^#[fc]-/.test(ici)&&skill(ici.slice(3));if(s)ui.cat=s.cat;render();if(ici!=='#competences')scrollTo(0,0)});
 let tx=null;vue.addEventListener('touchstart',e=>{tx=e.target.closest('#stage')?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
 vue.addEventListener('touchend',e=>{if(!tx)return;const x=e.changedTouches[0].clientX-tx[0],y=e.changedTouches[0].clientY-tx[1];tx=null;if(Math.abs(x)>50&&Math.abs(x)>2*Math.abs(y))$(x<0?'#suiv':'#prec')?.click()},{passive:true});
 addEventListener('resize',courbe);
@@ -158,6 +174,7 @@ const acquis=async(id,f)=>{const was=got(id);if(await put('acquis-'+id,was?null:
 vue.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.go)ouvrir(d.go);
+ else if(d.jour!=null){ui.jour=+d.jour;render();scrollTo(0,0)}
  else if(d.marche)put('marche-'+ymd(),docs['marche-'+ymd()]?null:{type:'marche',date:ymd()});
  else if(d.fait)cocher(d.plan,d.fait);
  else if(d.detail)detail(d.detail);
