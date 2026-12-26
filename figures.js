@@ -2,6 +2,7 @@
 // t: torse [bas, haut] · h: tête · a/b: bras proche/loin · l/m: jambe proche/loin · f: vue de face · p: accessoires
 const POSES={
 debout:{t:90,a:[-80,-70],l:[-90,-90]},
+balance:{f:1,t:90,a:[-78,-86],b:[258,266],l:[-88,-90],m:[-92,-90],p:['plateforme']},
 marche:{t:86,a:[-60,-10],b:[-125,-80],l:[-65,-95],m:[-115,-130]},
 suspension:{f:1,t:90,a:[82,90],b:[98,90],l:[-88,-90],m:[-92,-90],p:['bar']},
 scapula:{f:1,t:90,a:[62,86],b:[118,94],l:[-88,-90],m:[-92,-90],p:['bar','up']},

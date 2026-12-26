@@ -78,8 +78,8 @@ function etapesJour(lieu,n=0){
 }
 // Jour passé : ce qui a été noté, rien d'autre.
 function vPasse(t){
- const L=seances().filter(s=>s.date===ymd(t)).reverse(),m=docs['marche-'+ymd(t)];
- return '<h1 class="lieu">Ce que tu as fait</h1>'+(L.length||m?'':'<p class="dim c">Rien de noté ce jour-là.</p>')+L.map(s=>`<h2 class="soir">${esc(s.n)}</h2><ul class="lst">${(s.items||[]).map(e=>{const x=e.sets.at(-1),kg=x?.kg;return `<li><span>${esc(EXOS[e.k]?.n||e.n)}</span><span class="cu num">${kg!=null?fr(kg)+(e.less?' kg d’aide':' kg'):pl(e.sets.length,'série')}</span></li>`}).join('')}</ul>`).join('')+(m?`<p class="cu c bravo">Marche faite${m.min?' : '+duMin(m.min):''}</p>`:'');
+ const L=seances().filter(s=>s.date===ymd(t)).reverse(),m=docs['marche-'+ymd(t)],k=docs['poids-'+ymd(t)];
+ return '<h1 class="lieu">Ce que tu as fait</h1>'+(L.length||m||k?'':'<p class="dim c">Rien de noté ce jour-là.</p>')+L.map(s=>`<h2 class="soir">${esc(s.n)}</h2><ul class="lst">${(s.items||[]).map(e=>{const x=e.sets.at(-1),kg=x?.kg;return `<li><span>${esc(EXOS[e.k]?.n||e.n)}</span><span class="cu num">${kg!=null?fr(kg)+(e.less?' kg d’aide':' kg'):pl(e.sets.length,'série')}</span></li>`}).join('')}</ul>`).join('')+(k?`<p class="cu c bravo">Poids : ${fr(k.kg)} kg</p>`:'')+(m?`<p class="cu c bravo">Marche faite${m.min?' : '+duMin(m.min):''}</p>`:'');
 }
 // Une grande carte par lieu : on touche, puis on avance exercice par exercice.
 function carte(lieu,n){
@@ -108,7 +108,20 @@ function vFaire(lieu){
 function vJour(){
  if(ui.base!==ymd()){ui.base=ymd();ui.jour=0}
  const n=ui.jour||0,t=add(new Date(),n),nom={'-1':'Hier',0:'Aujourd’hui',1:'Demain'}[n];
- return `<div class="jours"><button id="j-av" data-jour="${n-1}" aria-label="Jour précédent" ${n<=-30?'disabled':''}>${FL(1)}</button><p role="status">${nom?`<b>${nom}</b><br>`:''}${cap(fd(t,{weekday:'long',day:'numeric',month:'long'}))}</p><button id="j-ap" data-jour="${n+1}" aria-label="Jour suivant" ${n>=14?'disabled':''}>${FL(0)}</button></div>${n<0?vPasse(t):`<div class="cartes">${carte('salle',n)}${carte('maison',n)}</div>`+(n?'':vAuj())}${n?'<button class="wide" id="auj" data-jour="0">Revenir à aujourd’hui</button>':''}`;
+ return `<div class="jours"><button id="j-av" data-jour="${n-1}" aria-label="Jour précédent" ${n<=-30?'disabled':''}>${FL(1)}</button><p role="status">${nom?`<b>${nom}</b><br>`:''}${cap(fd(t,{weekday:'long',day:'numeric',month:'long'}))}</p><button id="j-ap" data-jour="${n+1}" aria-label="Jour suivant" ${n>=14?'disabled':''}>${FL(0)}</button></div>${n<0?vPasse(t):`<div class="cartes">${cartePeser(n)}${carte('salle',n)}${carte('maison',n)}</div>`+(n?'':vAuj())}${n?'<button class="wide" id="auj" data-jour="0">Revenir à aujourd’hui</button>':''}`;
+}
+// ---- Pesée : un jour par semaine (lundi par défaut), rappelée deux jours de plus si elle a été oubliée.
+const jourPesee=()=>docs.reglages?.pesee??1;
+function cartePeser(n){
+ const t=add(new Date(),n),j=(t.getDay()-jourPesee()+7)%7,W=poids(),fait=!n&&W.find(p=>p.date>=ymd(add(t,-j)));
+ if(j&&(n||j>2||fait))return '';
+ const x=`${fig('balance',{label:''})}<span><b>Me peser</b><span>Le matin, avant de manger</span><span class="${fait?'cu':'dim'}">${fait?fr(fait.kg)+' kg, c’est noté':j?'Pas encore fait cette semaine':'Une fois par semaine'}</span></span>`;
+ return n?`<div class="carte">${x}</div>`:`<a class="carte ${fait?'ok':''}" id="c-peser" href="#peser">${x}${FL(0)}</a>`;
+}
+function vPeser(){
+ const W=poids(),d=W.at(-1),fait=d?.date===ymd(),av=fait?W.at(-2):d,o=docs.reglages?.objectif,e=fait&&av?Math.round((d.kg-av.kg)*10)/10:0,v=ui.kg||(d?fr(d.kg):'');
+ return `<h1 class="lieu">Me peser</h1><div class="hero bas">${fig('balance',{label:'Pesée',min:175})}</div>${fait?`<p class="tit c">C’est noté</p><div class="gros c chro">${fr(d.kg)}</div><p class="c">${av?(e?(e<0?'−':'+')+fr(Math.abs(e))+' kg':'Comme')+(e?' depuis':'')+' le '+fd(day(av.date))+'. ':''}${o?(d.kg>o?'Encore '+fr(d.kg-o)+' kg avant ton objectif.':'Objectif atteint, bravo !'):''}</p>`:`<p class="dim c">${d?'La dernière fois : '+fr(d.kg)+' kg, le '+fd(day(d.date)):'Note ton poids du jour.'}</p>`}
+ <form id="fPoids" class="peser"><div class="pas"><span>${fait?'Corriger (kg)':'Poids (kg)'}</span><button type="button" data-pd="-0.1" aria-label="Moins">−</button><input id="kg" inputmode="decimal" value="${esc(v)}" placeholder="0" aria-label="Poids en kg" required><button type="button" data-pd="0.1" aria-label="Plus">+</button></div><button class="${fait?'':'go'} wide geant">${fait?'Enregistrer la correction':'Noter mon poids'}</button></form><p class="dim sm c">Même balance, le matin, après les toilettes. Un écart de 1 kg d’une semaine à l’autre peut venir de l’eau : regarde la tendance sur un mois.</p>`;
 }
 // ---- Marche. Le chrono retient l'heure de départ : il reste juste même écran éteint ou appli fermée.
 let mar=ls.get('cuivre-marche');
@@ -131,7 +144,7 @@ function vAuj(){
  const t=new Date(),m=docs['marche-'+ymd()];let d=1;while(d<8&&!salleLe(add(t,d)))d++;
  return `<div class="cartes"><a class="carte ${m&&!mar?'ok':''}" id="c-marche" href="#marche">${fig('marche',{label:''})}<span><b>Marche</b><span>Le matin, à ton rythme</span><span class="${m||mar?'cu':'dim'}">${mar?`${mar.t0?'En cours':'En pause'} : <span id="chro2" class="num">${hms(marSec())}</span>`:m?(m.min?duMin(m.min)+', bravo !':'C’est fait, bravo !'):'Avec un chrono'}</span></span>${FL(0)}</a></div>${!salleLe(t)&&d<8?`<p class="dim sm c">Prochaine séance à la salle : ${d===1?'demain':JOURS[add(t,d).getDay()]}</p>`:''}`;
 }
-const vPlus=()=>`<h1>Plus</h1><p class="dim">Tout ce qui est ici est facultatif.</p><ul class="lst menu">${all('photo').length?'':li('a href="#photos"','Ajouter les photos de mes machines','Avec le code donné par Claude')}${li('a href="#progres"','Mon poids et mes progrès','Pesées, records, séances passées')}${li('a href="#competences"','Mes figures','Traction, équerre, grand écart, étape par étape')}${li('button data-go="C"','Barre de traction',build('C').map(e=>e.n).join(', '))}${['A','B'].map(k=>li(`a href="#faire-${k}"`,'Salle : '+PLANS[k].n.toLowerCase(),'Pour la faire un autre jour')).join('')}${li('a href="#semaine"','Mes jours','Choisir les jours de salle et de barre')}</ul>`;
+const vPlus=()=>`<h1>Plus</h1><p class="dim">Tout ce qui est ici est facultatif.</p><ul class="lst menu">${all('photo').length?'':li('a href="#photos"','Ajouter les photos de mes machines','Avec le code donné par Claude')}${li('a href="#progres"','Mon poids et mes progrès','Pesées, records, séances passées')}${li('a href="#competences"','Mes figures','Traction, équerre, grand écart, étape par étape')}${li('button data-go="C"','Barre de traction',build('C').map(e=>e.n).join(', '))}${['A','B'].map(k=>li(`a href="#faire-${k}"`,'Salle : '+PLANS[k].n.toLowerCase(),'Pour la faire un autre jour')).join('')}${li('a href="#semaine"','Mes jours','Choisir les jours de salle, de barre et de pesée')}</ul>`;
 const vPhotos=()=>`<h1>Mes photos</h1>${all('photo').length?'<p>Tes photos sont dans l’appli.</p>':`<p>Tape le code. Les espaces et les majuscules ne comptent pas.</p><form id="fCode"><label>Code<input id="code" autocomplete="off" autocapitalize="none" spellcheck="false" required></label><button class="go">Ajouter</button></form>`}`;
 // photos.bin est chiffré (sel 16, iv 12, puis AES-GCM) : illisible sans le code.
 async function dechiffrer(code){
@@ -139,7 +152,7 @@ async function dechiffrer(code){
  const b=new Uint8Array(await r.arrayBuffer()),c=crypto.subtle,k=await c.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey']),key=await c.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b.slice(0,16),iterations:300000},k,{name:'AES-GCM',length:256},false,['decrypt']);
  return JSON.parse(new TextDecoder().decode(await c.decrypt({name:'AES-GCM',iv:b.slice(16,28)},key,b.slice(28))));
 }
-const vSemaine=()=>`<h1>Mes jours</h1><p class="dim">La souplesse reste tous les soirs.</p>${[1,2,3,4,5,6,0].map(d=>`<label class="sel"><b>${cap(JOURS[d])}</b><select id="sem-${d}" data-sem="${d}">${['','A','B','C'].map(k=>`<option value="${k}" ${semaine()[d]===k?'selected':''}>${k?(PLANS[k].home?'':'Salle : ')+PLANS[k].n.replace(/^D/,PLANS[k].home?'D':'d'):'Souplesse seulement'}</option>`).join('')}</select></label>`).join('')}`;
+const vSemaine=()=>`<h1>Mes jours</h1><p class="dim">La souplesse reste tous les soirs.</p>${[1,2,3,4,5,6,0].map(d=>`<label class="sel"><b>${cap(JOURS[d])}</b><select id="sem-${d}" data-sem="${d}">${['','A','B','C'].map(k=>`<option value="${k}" ${semaine()[d]===k?'selected':''}>${k?(PLANS[k].home?'':'Salle : ')+PLANS[k].n.replace(/^D/,PLANS[k].home?'D':'d'):'Souplesse seulement'}</option>`).join('')}</select></label>`).join('')}<h2>Ma pesée</h2><label class="sel"><b>Jour</b><select id="jpesee">${[1,2,3,4,5,6,0].map(d=>`<option value="${d}" ${jourPesee()===d?'selected':''}>${cap(JOURS[d])}</option>`).join('')}</select></label>`;
 function vComp(){
  const c=ui.cat||'cali',L=path(c),a=active(c);
  return `<h1>Figures</h1><div class="seg tri">${CATS.map(x=>`<button id="t-${x.id}" data-cat="${x.id}" aria-pressed="${x.id===c}">${x.n}</button>`).join('')}</div><p class="dim">${c==='souplesse'?'Tu travailles chaque figure un soir sur deux, étape par étape.':'Une figure à la fois. La suivante se débloque quand tu maîtrises celle-ci.'}</p>
@@ -184,13 +197,13 @@ function render(){
  if(vue.contains(document.activeElement)&&document.activeElement.tagName==='INPUT'){dirty=true;return}
  dirty=false;const h=location.hash.slice(1),s=/^[fc]-/.test(h)&&skill(h.slice(2)),fid=vue.contains(document.activeElement)?document.activeElement.id:'',open=$('details')?.open&&$('details').id;
  if(h==='seance'){if(cur)return showS();history.replaceState(null,'','#jour');return render()}
- const fa=/^faire-(salle|maison|A|B)$/.exec(h),v=s?vSkill(s):fa?vFaire(fa[1]):{competences:vComp,progres:vProg,semaine:vSemaine,plus:vPlus,photos:vPhotos,marche:vMarche}[h]?.();ici=location.hash;
+ const fa=/^faire-(salle|maison|A|B)$/.exec(h),v=s?vSkill(s):fa?vFaire(fa[1]):{competences:vComp,progres:vProg,semaine:vSemaine,plus:vPlus,photos:vPhotos,marche:vMarche,peser:vPeser}[h]?.();ici=location.hash;
  if(!sea.hidden){sea.hidden=true;document.body.style.overflow=''}
  vue.innerHTML=v||vJour();$('#retour').hidden=!v;$('#plus').hidden=!!v;
  if(open&&$('details')?.id===open)$('details').open=true;if(fid)document.getElementById(fid)?.focus({preventScroll:true});courbe();
 }
 // Retour : revient à l'écran précédent, ou à l'écran parent si l'appli s'est ouverte ici.
-const retour=()=>{if(avant!=null)history.back();else{location.replace(/^#[fc]-/.test(location.hash)?'#competences':/^#(plus|marche|faire-(salle|maison))$/.test(location.hash)?'#jour':'#plus')}};
+const retour=()=>{if(avant!=null)history.back();else{location.replace(/^#[fc]-/.test(location.hash)?'#competences':/^#(plus|marche|peser|faire-(salle|maison))$/.test(location.hash)?'#jour':'#plus')}};
 $('#retour').innerHTML=FL(1);$('#retour').addEventListener('click',retour);
 addEventListener('hashchange',()=>{avant=ici;ici=location.hash;if(!/^#(faire|seance)/.test(avant+ici)&&!/^#faire/.test(ici))ui.jour=0;if(!/^#(faire|seance)/.test(avant))ui.pos=null;else if(avant==='#seance'&&ui.lieu)ui.pos=enCours(etapesJour(ui.lieu))??ui.pos;document.activeElement?.blur();ui.fig=null;const s=/^#[fc]-/.test(ici)&&skill(ici.slice(3));if(s)ui.cat=s.cat;render();if(ici!=='#competences')scrollTo(0,0)});
 let tx=null;vue.addEventListener('touchstart',e=>{tx=e.target.closest('#stage')?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
@@ -209,6 +222,7 @@ vue.addEventListener('click',e=>{
  else if(d.marche==='fin'){if(mar)marFin()}
  else if(d.marche==='sans')put('marche-'+ymd(),{type:'marche',date:ymd()});
  else if(d.marche==='annuler'){if(b.dataset.sure)put('marche-'+ymd(),null);else{b.dataset.sure=1;b.textContent='Confirmer ?'}}
+ else if(d.pd){const i=$('#kg');i.value=ui.kg=fr(Math.max(0,Math.round(((num(i.value)||0)+ +d.pd)*10)/10))}
  else if(d.min)marMin((num($('#marmin').value)||0)+ +d.min);
  else if(d.photo)prendre(d.photo);
  else if(d.kg)regler(d.k,Math.max(0,(num($('#kgv').value)||0)+ +d.kg));
@@ -221,7 +235,7 @@ vue.addEventListener('click',e=>{
  else if(d.imp){const f=document.createElement('input');f.type='file';f.onchange=async()=>{try{const j=JSON.parse(await f.files[0].text());if(j.cuivre!==1||!j.docs||typeof j.docs!=='object')throw 0;const m={...docs,...j.docs};localStorage.setItem('cuivre-docs',JSON.stringify(m));docs=m;render();toast(Object.keys(j.docs).every(k=>k.startsWith('photo-'))?'Photos ajoutées':'Copie reprise')}catch{toast('Ce fichier n’est pas une copie de Cuivre')}};f.click()}
  else if(d.del){if(b.dataset.sure)put(d.del,null);else{b.dataset.sure=1;b.textContent='Confirmer ?'}}
 });
-vue.addEventListener('change',e=>{if(e.target.id==='marmin')return marMin(num(e.target.value));if(e.target.id==='kgv'){const v=num(e.target.value);if(v!=null&&v>=0)regler(e.target.dataset.k,v);return}const d=e.target.dataset.sem;if(d!=null){const w=[...semaine()];w[d]=e.target.value;put('reglages',{...docs.reglages,type:'reglages',sem:w})}});
+vue.addEventListener('change',e=>{if(e.target.id==='jpesee')return put('reglages',{...docs.reglages,type:'reglages',pesee:+e.target.value});if(e.target.id==='marmin')return marMin(num(e.target.value));if(e.target.id==='kgv'){const v=num(e.target.value);if(v!=null&&v>=0)regler(e.target.dataset.k,v);return}const d=e.target.dataset.sem;if(d!=null){const w=[...semaine()];w[d]=e.target.value;put('reglages',{...docs.reglages,type:'reglages',sem:w})}});
 vue.addEventListener('submit',async e=>{
  e.preventDefault();const ok=k=>k>=30&&k<=300;
  if(e.target.id==='fCode'){
