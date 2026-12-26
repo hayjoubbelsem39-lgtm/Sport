@@ -108,7 +108,7 @@ function vFaire(lieu){
 function vJour(){
  if(ui.base!==ymd()){ui.base=ymd();ui.jour=0}
  const n=ui.jour||0,t=add(new Date(),n),nom={'-1':'Hier',0:'Aujourd’hui',1:'Demain'}[n];
- return `<div class="jours"><button id="j-av" data-jour="${n-1}" aria-label="Jour précédent" ${n<=-30?'disabled':''}>${FL(1)}</button><p role="status">${nom?`<b>${nom}</b><br>`:''}${cap(fd(t,{weekday:'long',day:'numeric',month:'long'}))}</p><button id="j-ap" data-jour="${n+1}" aria-label="Jour suivant" ${n>=14?'disabled':''}>${FL(0)}</button></div>${n<0?vPasse(t):`<div class="cartes">${cartePeser(n)}${carte('salle',n)}${carte('maison',n)}</div>`+(n?'':vAuj())}${n?'<button class="wide" id="auj" data-jour="0">Revenir à aujourd’hui</button>':''}`;
+ return `<div class="jours"><button id="j-av" data-jour="${n-1}" aria-label="Jour précédent" ${n<=-30?'disabled':''}>${FL(1)}</button><p role="status">${nom?`<b>${nom}</b><br>`:''}${cap(fd(t,{weekday:'long',day:'numeric',month:'long'}))}</p><button id="j-ap" data-jour="${n+1}" aria-label="Jour suivant" ${n>=14?'disabled':''}>${FL(0)}</button></div>${n<0?vPasse(t):`<div class="cartes">${carte('salle',n)}${carte('maison',n)}${cartePeser(n)}</div>`+(n?'':vAuj())}${n?'<button class="wide" id="auj" data-jour="0">Revenir à aujourd’hui</button>':''}`;
 }
 // ---- Pesée : un jour par semaine (lundi par défaut), rappelée deux jours de plus si elle a été oubliée.
 const jourPesee=()=>docs.reglages?.pesee??1;
