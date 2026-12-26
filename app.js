@@ -79,7 +79,7 @@ function etapesJour(lieu,n=0){
 // Jour passé : ce qui a été noté, rien d'autre.
 function vPasse(t){
  const L=seances().filter(s=>s.date===ymd(t)).reverse(),m=docs['marche-'+ymd(t)];
- return '<h1 class="lieu">Ce que tu as fait</h1>'+(L.length||m?'':'<p class="dim c">Rien de noté ce jour-là.</p>')+L.map(s=>`<h2 class="soir">${esc(s.n)}</h2><ul class="lst">${(s.items||[]).map(e=>{const x=e.sets.at(-1),kg=x?.kg;return `<li><span>${esc(EXOS[e.k]?.n||e.n)}</span><span class="cu num">${kg!=null?fr(kg)+(e.less?' kg d’aide':' kg'):pl(e.sets.length,'série')}</span></li>`}).join('')}</ul>`).join('')+(m?'<p class="cu c bravo">Marche faite</p>':'');
+ return '<h1 class="lieu">Ce que tu as fait</h1>'+(L.length||m?'':'<p class="dim c">Rien de noté ce jour-là.</p>')+L.map(s=>`<h2 class="soir">${esc(s.n)}</h2><ul class="lst">${(s.items||[]).map(e=>{const x=e.sets.at(-1),kg=x?.kg;return `<li><span>${esc(EXOS[e.k]?.n||e.n)}</span><span class="cu num">${kg!=null?fr(kg)+(e.less?' kg d’aide':' kg'):pl(e.sets.length,'série')}</span></li>`}).join('')}</ul>`).join('')+(m?`<p class="cu c bravo">Marche faite${m.min?' : '+duMin(m.min):''}</p>`:'');
 }
 // Une grande carte par lieu : on touche, puis on avance exercice par exercice.
 function carte(lieu,n){
@@ -110,9 +110,26 @@ function vJour(){
  const n=ui.jour||0,t=add(new Date(),n),nom={'-1':'Hier',0:'Aujourd’hui',1:'Demain'}[n];
  return `<div class="jours"><button id="j-av" data-jour="${n-1}" aria-label="Jour précédent" ${n<=-30?'disabled':''}>${FL(1)}</button><p role="status">${nom?`<b>${nom}</b><br>`:''}${cap(fd(t,{weekday:'long',day:'numeric',month:'long'}))}</p><button id="j-ap" data-jour="${n+1}" aria-label="Jour suivant" ${n>=14?'disabled':''}>${FL(0)}</button></div>${n<0?vPasse(t):`<div class="cartes">${carte('salle',n)}${carte('maison',n)}</div>`+(n?'':vAuj())}${n?'<button class="wide" id="auj" data-jour="0">Revenir à aujourd’hui</button>':''}`;
 }
+// ---- Marche. Le chrono retient l'heure de départ : il reste juste même écran éteint ou appli fermée.
+let mar=ls.get('cuivre-marche');
+const marSec=()=>mar?Math.floor(mar.acc+(mar.t0?Math.max(0,Date.now()-mar.t0)/1000:0)):0;
+const hms=s=>(s>=3600?Math.floor(s/3600)+':'+p2(Math.floor(s%3600/60)):Math.floor(s/60))+':'+p2(s%60);
+const duMin=m=>m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+p2(m%60):'');
+const marGarde=()=>ls.set('cuivre-marche',mar);
+async function marFin(){
+ const m=mar,d=docs['marche-'+m.date],min=Math.max(1,Math.round(marSec()/60));
+ if(await put('marche-'+m.date,{type:'marche',date:m.date,min:(d?.min||0)+min})){mar=null;marGarde();render();toast('Marche enregistrée : '+duMin(min))}
+}
+const marMin=v=>{if(v>=1&&v<=900)put('marche-'+ymd(),{type:'marche',date:ymd(),min:Math.round(v)})};
+function vMarche(){
+ const d=docs['marche-'+ymd()];
+ if(mar)return `<h1 class="lieu">Marche</h1><div class="hero bas">${fig('marche',{label:'Marche',min:175})}</div><p class="tit c" role="status">${mar.t0?'C’est parti':'En pause'}</p><div class="gros c chro" id="chro">${hms(marSec())}</div><p class="dim sm c">${mar.t0?'Tu peux verrouiller ton téléphone, le temps continue.':'Le temps est arrêté.'}</p><div class="foot"><div class="row"><button class="wide geant" data-marche="${mar.t0?'pause':'go'}">${mar.t0?'Pause':'Reprendre'}</button><button class="go wide geant" data-marche="fin">Terminer</button></div></div>`;
+ return `<h1 class="lieu">Marche</h1><div class="hero bas">${fig('marche',{label:'Marche',min:175})}</div>${d?`<p class="tit c">${d.min?'Aujourd’hui':'C’est fait, bravo !'}</p>${d.min?`<div class="gros c chro">${duMin(d.min)}</div>`:''}<div class="pas"><span>Corriger (min)</span><button id="mm" data-min="-1" aria-label="Moins">−</button><input id="marmin" inputmode="numeric" value="${d.min||''}" placeholder="0" aria-label="Minutes de marche"><button id="mp" data-min="1" aria-label="Plus">+</button></div>`:'<div class="gros c chro">0:00</div><p class="dim c">Marche à ton rythme. Tu dois pouvoir parler.</p>'}<div class="foot"><button class="go wide geant" data-marche="go">${d?'Marcher encore':'Démarrer'}</button><button class="txt wide" data-marche="${d?'annuler':'sans'}">${d?'Effacer la marche du jour':'Je l’ai faite sans chrono'}</button></div>`;
+}
+setInterval(()=>{const c=$('#chro')||$('#chro2');if(c&&mar?.t0)c.textContent=hms(marSec())},500);
 function vAuj(){
- const t=new Date();let d=1;while(d<8&&!salleLe(add(t,d)))d++;
- return `<div class="marche">${coche(!!docs['marche-'+ymd()],'id="marche" data-marche="1"','Marche','Le matin, à ton rythme')}</div>${!salleLe(t)&&d<8?`<p class="dim sm c">Prochaine séance à la salle : ${d===1?'demain':JOURS[add(t,d).getDay()]}</p>`:''}`;
+ const t=new Date(),m=docs['marche-'+ymd()];let d=1;while(d<8&&!salleLe(add(t,d)))d++;
+ return `<div class="cartes"><a class="carte ${m&&!mar?'ok':''}" id="c-marche" href="#marche">${fig('marche',{label:''})}<span><b>Marche</b><span>Le matin, à ton rythme</span><span class="${m||mar?'cu':'dim'}">${mar?`${mar.t0?'En cours':'En pause'} : <span id="chro2" class="num">${hms(marSec())}</span>`:m?(m.min?duMin(m.min)+', bravo !':'C’est fait, bravo !'):'Avec un chrono'}</span></span>${FL(0)}</a></div>${!salleLe(t)&&d<8?`<p class="dim sm c">Prochaine séance à la salle : ${d===1?'demain':JOURS[add(t,d).getDay()]}</p>`:''}`;
 }
 const vPlus=()=>`<h1>Plus</h1><p class="dim">Tout ce qui est ici est facultatif.</p><ul class="lst menu">${all('photo').length?'':li('a href="#photos"','Ajouter les photos de mes machines','Avec le code donné par Claude')}${li('a href="#progres"','Mon poids et mes progrès','Pesées, records, séances passées')}${li('a href="#competences"','Mes figures','Traction, équerre, grand écart, étape par étape')}${li('button data-go="C"','Barre de traction',build('C').map(e=>e.n).join(', '))}${['A','B'].map(k=>li(`a href="#faire-${k}"`,'Salle : '+PLANS[k].n.toLowerCase(),'Pour la faire un autre jour')).join('')}${li('a href="#semaine"','Mes jours','Choisir les jours de salle et de barre')}</ul>`;
 const vPhotos=()=>`<h1>Mes photos</h1>${all('photo').length?'<p>Tes photos sont dans l’appli.</p>':`<p>Tape le code. Les espaces et les majuscules ne comptent pas.</p><form id="fCode"><label>Code<input id="code" autocomplete="off" autocapitalize="none" spellcheck="false" required></label><button class="go">Ajouter</button></form>`}`;
@@ -150,7 +167,7 @@ function vProg(){
  return `<h1>Progrès</h1><div class="cols"><section><h2>Poids</h2>${last?`<div class="big">${fr(last.kg)}<small> kg</small></div><p>${left>0?`Objectif ${fr(r.objectif)} kg. À 0,5 kg par semaine, tu y es vers le ${fd(add(day(last.date),Math.ceil(left*14)),{day:'numeric',month:'long',year:'numeric'})}.`:'Objectif atteint.'}</p>`:''}<svg id="courbe" role="img" aria-label="Courbe de poids"></svg>
  <form id="fPoids"><label>Poids du jour (kg)<input id="kg" inputmode="decimal" value="${esc(ui.kg||'')}" required></label><button class="go">Noter</button></form><p class="sm dim">Une pesée par semaine suffit, le matin, dans les mêmes conditions. L’alimentation compte autant que les séances.</p>
  ${W.length?`<details id="pesees"><summary class="dim" style="padding:12px 0">Toutes les pesées</summary><ul class="lst">${[...W].reverse().map(p=>`<li><span>${fd(day(p.date),{day:'numeric',month:'long',year:'numeric'})}</span><b class="num">${fr(p.kg)} kg</b><button class="txt" data-del="${esc(p.id)}">Supprimer</button></li>`).join('')}</ul></details>`:''}</section>
- <section><h2>Régularité</h2><div class="wk">${[7,6,5,4,3,2,1,0].map(i=>{const a=ymd(add(w0,-7*i)),b=ymd(add(w0,-7*i+7)),n=S.filter(s=>/^[AB]$/.test(s.plan)&&s.date>=a&&s.date<b).length;return `<div role="img" aria-label="Semaine du ${fd(day(a))} : ${n} sur 2">${[1,0].map(j=>`<i class="${n>j?'ok':''}"></i>`).join('')}${day(a).getDate()}/${day(a).getMonth()+1}</div>`}).join('')}</div><p class="sm dim">Deux séances de salle par semaine, sur huit semaines.</p><p><b>Souplesse cette semaine : ${pl(new Set(S.filter(s=>/^S/.test(s.plan)&&s.date>=ymd(w0)).map(s=>s.date)).size,'soir')} sur 7</b></p><p><b>Marche cette semaine : ${pl(all('marche').filter(x=>x.date>=ymd(w0)).length,'jour')} sur 7</b></p>
+ <section><h2>Régularité</h2><div class="wk">${[7,6,5,4,3,2,1,0].map(i=>{const a=ymd(add(w0,-7*i)),b=ymd(add(w0,-7*i+7)),n=S.filter(s=>/^[AB]$/.test(s.plan)&&s.date>=a&&s.date<b).length;return `<div role="img" aria-label="Semaine du ${fd(day(a))} : ${n} sur 2">${[1,0].map(j=>`<i class="${n>j?'ok':''}"></i>`).join('')}${day(a).getDate()}/${day(a).getMonth()+1}</div>`}).join('')}</div><p class="sm dim">Deux séances de salle par semaine, sur huit semaines.</p><p><b>Souplesse cette semaine : ${pl(new Set(S.filter(s=>/^S/.test(s.plan)&&s.date>=ymd(w0)).map(s=>s.date)).size,'soir')} sur 7</b></p><p><b>Marche cette semaine : ${pl(all('marche').filter(x=>x.date>=ymd(w0)).length,'jour')} sur 7${(t=>t?', '+duMin(t):'')(all('marche').filter(x=>x.date>=ymd(w0)).reduce((t,x)=>t+(x.min||0),0))}</b></p>
  <h2>Étapes maîtrisées</h2><ul class="lst">${CATS.map(c=>{const L=path(c.id);return `<li><span>${c.n}</span><b class="num">${L.reduce((n,s)=>n+nOk(s),0)} sur ${L.reduce((n,s)=>n+s.steps.length,0)} étapes</b></li>`}).join('')}</ul></section></div>
  <h2>Records</h2>${R.length?`<ul class="lst">${R.map(x=>`<li><span>${esc(x.n)}${x.first!==x.best?`<br><span class="dim sm">Départ : ${fr(x.first)} ${esc(x.u)}</span>`:''}</span><b class="cu num">${fr(x.best)} ${esc(x.u)}</b></li>`).join('')}</ul>`:'<p class="dim">Tes meilleures charges et tes meilleurs temps apparaîtront après ta première séance.</p>'}
  ${S.length?`<h2>Séances</h2><ul class="lst">${S.map(s=>`<li><span><b>${esc(s.n)}</b><br><span class="dim sm">${fd(day(s.date),{weekday:'long',day:'numeric',month:'long'})}, ${s.home?'maison':'salle'}${s.min?', '+esc(s.min)+' min':''}${s.feel?', '+esc(s.feel.toLowerCase()):''}</span>${s.note?`<br><span class="sm">${esc(s.note)}</span>`:''}</span><button class="txt" data-del="${esc(s.id)}">Supprimer</button></li>`).join('')}</ul>`:''}${SAUVE}`;
@@ -167,13 +184,13 @@ function render(){
  if(vue.contains(document.activeElement)&&document.activeElement.tagName==='INPUT'){dirty=true;return}
  dirty=false;const h=location.hash.slice(1),s=/^[fc]-/.test(h)&&skill(h.slice(2)),fid=vue.contains(document.activeElement)?document.activeElement.id:'',open=$('details')?.open&&$('details').id;
  if(h==='seance'){if(cur)return showS();history.replaceState(null,'','#jour');return render()}
- const fa=/^faire-(salle|maison|A|B)$/.exec(h),v=s?vSkill(s):fa?vFaire(fa[1]):{competences:vComp,progres:vProg,semaine:vSemaine,plus:vPlus,photos:vPhotos}[h]?.();ici=location.hash;
+ const fa=/^faire-(salle|maison|A|B)$/.exec(h),v=s?vSkill(s):fa?vFaire(fa[1]):{competences:vComp,progres:vProg,semaine:vSemaine,plus:vPlus,photos:vPhotos,marche:vMarche}[h]?.();ici=location.hash;
  if(!sea.hidden){sea.hidden=true;document.body.style.overflow=''}
  vue.innerHTML=v||vJour();$('#retour').hidden=!v;$('#plus').hidden=!!v;
  if(open&&$('details')?.id===open)$('details').open=true;if(fid)document.getElementById(fid)?.focus({preventScroll:true});courbe();
 }
 // Retour : revient à l'écran précédent, ou à l'écran parent si l'appli s'est ouverte ici.
-const retour=()=>{if(avant!=null)history.back();else{location.replace(/^#[fc]-/.test(location.hash)?'#competences':/^#(plus|faire-(salle|maison))$/.test(location.hash)?'#jour':'#plus')}};
+const retour=()=>{if(avant!=null)history.back();else{location.replace(/^#[fc]-/.test(location.hash)?'#competences':/^#(plus|marche|faire-(salle|maison))$/.test(location.hash)?'#jour':'#plus')}};
 $('#retour').innerHTML=FL(1);$('#retour').addEventListener('click',retour);
 addEventListener('hashchange',()=>{avant=ici;ici=location.hash;if(!/^#(faire|seance)/.test(avant+ici)&&!/^#faire/.test(ici))ui.jour=0;if(!/^#(faire|seance)/.test(avant))ui.pos=null;else if(avant==='#seance'&&ui.lieu)ui.pos=enCours(etapesJour(ui.lieu))??ui.pos;document.activeElement?.blur();ui.fig=null;const s=/^#[fc]-/.test(ici)&&skill(ici.slice(3));if(s)ui.cat=s.cat;render();if(ici!=='#competences')scrollTo(0,0)});
 let tx=null;vue.addEventListener('touchstart',e=>{tx=e.target.closest('#stage')?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
@@ -187,7 +204,12 @@ vue.addEventListener('click',e=>{
  if(d.go)ouvrir(d.go,+d.de||0);
  else if(d.pos!=null){ui.pos=+d.pos;render();scrollTo(0,0)}
  else if(d.jour!=null){ui.jour=+d.jour;render();scrollTo(0,0)}
- else if(d.marche)put('marche-'+ymd(),docs['marche-'+ymd()]?null:{type:'marche',date:ymd()});
+ else if(d.marche==='go'){if(!ready)return;mar={acc:0,date:ymd(),...mar,t0:Date.now()};marGarde();render()}
+ else if(d.marche==='pause'){mar={...mar,acc:marSec(),t0:null};marGarde();render()}
+ else if(d.marche==='fin'){if(mar)marFin()}
+ else if(d.marche==='sans')put('marche-'+ymd(),{type:'marche',date:ymd()});
+ else if(d.marche==='annuler'){if(b.dataset.sure)put('marche-'+ymd(),null);else{b.dataset.sure=1;b.textContent='Confirmer ?'}}
+ else if(d.min)marMin((num($('#marmin').value)||0)+ +d.min);
  else if(d.photo)prendre(d.photo);
  else if(d.kg)regler(d.k,Math.max(0,(num($('#kgv').value)||0)+ +d.kg));
  else if(d.fait){
@@ -199,7 +221,7 @@ vue.addEventListener('click',e=>{
  else if(d.imp){const f=document.createElement('input');f.type='file';f.onchange=async()=>{try{const j=JSON.parse(await f.files[0].text());if(j.cuivre!==1||!j.docs||typeof j.docs!=='object')throw 0;const m={...docs,...j.docs};localStorage.setItem('cuivre-docs',JSON.stringify(m));docs=m;render();toast(Object.keys(j.docs).every(k=>k.startsWith('photo-'))?'Photos ajoutées':'Copie reprise')}catch{toast('Ce fichier n’est pas une copie de Cuivre')}};f.click()}
  else if(d.del){if(b.dataset.sure)put(d.del,null);else{b.dataset.sure=1;b.textContent='Confirmer ?'}}
 });
-vue.addEventListener('change',e=>{if(e.target.id==='kgv'){const v=num(e.target.value);if(v!=null&&v>=0)regler(e.target.dataset.k,v);return}const d=e.target.dataset.sem;if(d!=null){const w=[...semaine()];w[d]=e.target.value;put('reglages',{...docs.reglages,type:'reglages',sem:w})}});
+vue.addEventListener('change',e=>{if(e.target.id==='marmin')return marMin(num(e.target.value));if(e.target.id==='kgv'){const v=num(e.target.value);if(v!=null&&v>=0)regler(e.target.dataset.k,v);return}const d=e.target.dataset.sem;if(d!=null){const w=[...semaine()];w[d]=e.target.value;put('reglages',{...docs.reglages,type:'reglages',sem:w})}});
 vue.addEventListener('submit',async e=>{
  e.preventDefault();const ok=k=>k>=30&&k<=300;
  if(e.target.id==='fCode'){
